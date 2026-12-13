@@ -86,7 +86,7 @@ class TestVersionAvailability(unittest.TestCase):
         self.assertEqual(entry.version_label(), "ORCA 6+")
 
     def test_orca5_additions(self):
-        for keyword in ("D4", "TRAH", "NoTRAH", "L-Opt", "L-OptH"):
+        for keyword in ("D4", "TRAH", "NoTRAH"):
             entry = _entry(keyword)
             self.assertFalse(entry.available_in(V.V4), keyword)
             for version in (V.V5, V.V6, V.V7):
@@ -102,11 +102,11 @@ class TestVersionAvailability(unittest.TestCase):
             "B3LYP-3c",
             "GOAT-COARSE",
             "MD-L-OptH",
-            "HGBS",
+            "HGBS-5",
             "vDZP",
             "pcX-1",
             "aug-pcH-4",
-            "CRENBL-ECP",
+            "CRENBL",
         ):
             entry = _entry(keyword)
             self.assertFalse(entry.available_in(V.V5), keyword)
@@ -168,7 +168,7 @@ class TestVersionAvailability(unittest.TestCase):
     def test_new_methods_and_basis_sets_listed(self):
         for method in ("COACH", "SKALA", "SURFF", "B3LYP-3c", "r2SCANh"):
             self.assertIn(method, C.ALL_ORCA_METHODS)
-        for basis in ("HGBS", "CRENBL-ECP", "pecS-1", "SIGMAQZ0", "lcecp-2-QZVPP"):
+        for basis in ("HGBS-5", "CRENBL", "pecS-1", "SIGMAQZ0", "lcecp-2-QZVPP"):
             self.assertIn(basis, C.ALL_ORCA_BASIS_SETS)
         # Kept valid for every version by decision, despite its absence
         # from the ORCA 7.0 manual basis-set table.
@@ -386,3 +386,72 @@ class TestPresetOrcaVersion(_RealDialogTestCase):
         self.assertEqual(dlg.presets_data["Global"]["orca_version"], 4)
         dlg2 = self._make_dialog()
         self.assertEqual(dlg2._orca_version_pref, 4)
+
+
+class TestAuditDataFixes(unittest.TestCase):
+    def test_retagged_to_v6(self):
+        for kw in (
+            "LibXC(CASE21)", "LibXC(HSE06)", "ADFT", "ADFT(XAlpha)",
+            "ADFT(HF)", "ADFT(CC)", "XFit/1", "XFit/2", "RPAC",
+        ):
+            self.assertEqual(_entry(kw).min_version, V.V6, kw)
+
+    def test_libxc_b5050lyp_v7(self):
+        self.assertEqual(_entry("LibXC(B5050LYP)").min_version, V.V7)
+
+    def test_l_opt_untagged(self):
+        self.assertIsNone(_entry("L-Opt").min_version)
+        self.assertIsNone(_entry("L-OptH").min_version)
+
+    def test_hgbs_bare_removed_suffixed_v6(self):
+        for bare in ("HGBS", "HGBSP", "AHGBS", "AHGBSP"):
+            self.assertNotIn(bare, C.ALL_ORCA_BASIS_SETS)
+            with self.assertRaises(AssertionError):
+                _entry(bare)
+        suffixed = [b for b in C.ALL_ORCA_BASIS_SETS if "HGBS" in b]
+        self.assertEqual(len(suffixed), 24)
+        for name in suffixed:
+            self.assertEqual(_entry(name).min_version, V.V6, name)
+
+    def test_calendar_basis_v5(self):
+        calendar = [
+            b for b in C.ALL_ORCA_BASIS_SETS
+            if b.split("-")[0] in ("apr", "jul", "jun", "may")
+        ]
+        self.assertEqual(len(calendar), 9)
+        for name in calendar:
+            self.assertEqual(_entry(name).min_version, V.V5, name)
+
+    def test_crenbl_ecp_removed(self):
+        self.assertNotIn("CRENBL-ECP", C.ALL_ORCA_BASIS_SETS)
+        with self.assertRaises(AssertionError):
+            _entry("CRENBL-ECP")
+        self.assertEqual(_entry("CRENBL").min_version, V.V6)
+
+    def test_scanfunc(self):
+        self.assertIn("SCANfunc", C.ALL_ORCA_METHODS)
+        self.assertNotIn("SCAN", C.ALL_ORCA_METHODS)
+        _entry("SCANfunc")
+        self.assertEqual(C.LEGACY_METHOD_ALIASES["SCAN"], "SCANfunc")
+
+    def test_gradient_catalog_entry_removed(self):
+        with self.assertRaises(AssertionError):
+            _entry("Gradient")
+        _entry("EnGrad")
+
+    def test_new_tags(self):
+        self.assertEqual(_entry("X2C").min_version, V.V6)
+        for kw in ("LC-PBE", "r2SCAN", "r2SCAN-3c", "wB97X-D4"):
+            self.assertEqual(_entry(kw).min_version, V.V5, kw)
+
+    def test_nmr_single_entry(self):
+        nmr = [e for e in C.ORCA_SEARCH_CATALOG if e.keyword == "NMR"]
+        self.assertEqual(len(nmr), 1)
+
+    def test_gfn_case_duplicates_removed(self):
+        self.assertEqual(C.ALL_ORCA_METHODS.count("GFN1-XTB"), 1)
+        self.assertEqual(C.ALL_ORCA_METHODS.count("GFN2-XTB"), 1)
+        self.assertNotIn("GFN1-xTB", C.ALL_ORCA_METHODS)
+        self.assertNotIn("GFN2-xTB", C.ALL_ORCA_METHODS)
+        lowered = [m.lower() for m in C.ALL_ORCA_METHODS]
+        self.assertEqual(len(lowered), len(set(lowered)))

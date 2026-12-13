@@ -195,13 +195,9 @@ class TestAllOrcaMethodsList(unittest.TestCase):
             self.assertNotIn(m, seen, f"Exact duplicate in ALL_ORCA_METHODS: {m!r}")
             seen.add(m)
 
-    def test_known_case_variants_are_intentional(self):
-        # GFN1-XTB/GFN1-xTB and GFN2-XTB/GFN2-xTB are intentional case variants
-        # (ORCA accepts both spellings). Verify both forms are present.
-        self.assertIn("GFN1-XTB", self.methods)
-        self.assertIn("GFN1-xTB", self.methods)
-        self.assertIn("GFN2-XTB", self.methods)
-        self.assertIn("GFN2-xTB", self.methods)
+    def test_no_case_only_duplicates(self):
+        lowered = [m.lower() for m in self.methods]
+        self.assertEqual(len(lowered), len(set(lowered)))
 
     def test_no_leading_trailing_whitespace(self):
         for m in self.methods:
@@ -346,7 +342,7 @@ class TestGetInferredCategoryExtended(unittest.TestCase):
         self.assertIn("DFT", _cat("M062X"))
 
     def test_scan_is_dft_gga(self):
-        self.assertIn("DFT", _cat("SCAN"))
+        self.assertIn("DFT", _cat("SCANfunc"))
 
     def test_tpss_is_dft_gga(self):
         self.assertIn("DFT", _cat("TPSS"))

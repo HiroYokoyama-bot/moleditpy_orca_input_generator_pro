@@ -508,7 +508,7 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
                 "r2SCAN-3c",
                 "revPBE",
                 "revPBE0",
-                "SCAN",
+                "SCANfunc",
                 "TPSS",
                 "TPSSh",
                 "X3LYP",
@@ -598,9 +598,7 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
                 "GFN-FF",
                 "GFN0-XTB",
                 "GFN1-XTB",
-                "GFN1-xTB",
                 "GFN2-XTB",
-                "GFN2-xTB",
                 "MNDO",
                 "NATIVE-GFN-XTB",
                 "NATIVE-GFN1-XTB",
@@ -769,7 +767,7 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
                     "r2SCAN-3c",
                     "revPBE",
                     "revPBE0",
-                    "SCAN",
+                    "SCANfunc",
                     "TPSS",
                     "TPSSh",
                     "X3LYP",
@@ -878,10 +876,8 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
                     "GFN-FF",
                     "GFN0-XTB",
                     "GFN1-XTB",
-                    "GFN1-xTB",
-                    "GFN2-XTB",
-                    "GFN2-xTB",
-                    "MNDO",
+                        "GFN2-XTB",
+                        "MNDO",
                     "NATIVE-GFN-XTB",
                     "NATIVE-GFN1-XTB",
                     "NATIVE-GFN2-XTB",
@@ -935,7 +931,6 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
                 "NMR",
                 "Scan (Relaxed Surface)",
                 "Transition State Opt (OptTS)",
-                "Gradient",
                 "GOAT (Global Search)",
                 "NEB (Nudged Elastic Band)",
                 "MD (Molecular Dynamics)",
@@ -1743,8 +1738,6 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
             route_parts.append("ESD(ABS)")
         elif "ESD(FLUOR)" in job_txt:
             route_parts.append("ESD(FLUOR)")
-        elif "Gradient" in job_txt:
-            route_parts.append("Gradient")
         elif "NMR" in job_txt:
             route_parts.append("NMR")
         elif "GOAT" in job_txt:
@@ -2090,12 +2083,12 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
                 self.job_type.setCurrentText("Optimize H Only (OptH)")
             elif tu == "OPTTS":
                 self.job_type.setCurrentText("Transition State Opt (OptTS)")
-            elif tu == "SCAN":
-                self.job_type.setCurrentText("Scan (Relaxed Surface)")
             elif tu == "NMR":
                 self.job_type.setCurrentText("NMR")
             elif tu == "GRADIENT":
-                self.job_type.setCurrentText("Gradient")
+                # Gradient is only a %method RunTyp value; EnGrad is
+                # the simple keyword.
+                self.job_type.setCurrentText("EnGrad (Single Point + Gradient)")
             elif tu == "GOAT":
                 self.job_type.setCurrentText("GOAT (Global Search)")
             elif tu in (

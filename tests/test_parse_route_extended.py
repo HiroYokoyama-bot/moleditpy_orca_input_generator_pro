@@ -653,7 +653,9 @@ class TestParseRouteCOptCalcFC(unittest.TestCase):
 class TestParseRouteGradientHessian(unittest.TestCase):
     def test_gradient_sets_job_index(self):
         dlg = _parse("! B3LYP def2-SVP Gradient")
-        dlg.job_type.setCurrentText.assert_any_call("Gradient")
+        dlg.job_type.setCurrentText.assert_any_call(
+            "EnGrad (Single Point + Gradient)"
+        )
 
 
 # ---------------------------------------------------------------------------

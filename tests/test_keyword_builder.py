@@ -370,9 +370,10 @@ class TestRouteJobType(unittest.TestCase):
         r = self._kw("Scan (Relaxed Surface)")
         self.assertIn("Opt", r)
 
-    def test_gradient_emits_gradient(self):
-        r = self._kw("Gradient")
-        self.assertIn("Gradient", r)
+    def test_gradient_emits_engrad(self):
+        r = self._kw("EnGrad (Single Point + Gradient)")
+        self.assertIn("EnGrad", r.split())
+        self.assertNotIn("Gradient", r.split())
 
 
 class TestRouteConvergence(unittest.TestCase):

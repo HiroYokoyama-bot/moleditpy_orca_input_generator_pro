@@ -8,6 +8,12 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 4.4.1 — 2026-12-13
+
+- **GPU block template**: the Blocks tab gains a `%method (GPU)` template (`UseGPU true`, ORCA 7+, greyed below ORCA 7) for the cuEST GPU acceleration added in ORCA 7.0, with the RIJK-only and range-separated-hybrid caveats in the template comments.
+- **More block templates**: the Blocks tab now also offers `%irc`, `%moist` (ORCA 7+), `%goat` (ORCA 6+), `%dhs` (ORCA 7+), `%nbo`, `%symmetry`, `%xtb`, `%vpt2`, `%mecp`, `%conical` and `%eda`, each with the manual-documented options commented in the template. Choosing the IRC job type in the builder appends the `%irc` template once, like NEB/MD. The `UseSym` / `NoUseSym` simple keywords join the Search catalog.
+- **%frag template corrected for ORCA 7**: `GhostFrags` moved from `%geom` into the `%frag` block in ORCA 7.0 (a breaking change); the template now writes the ORCA 7 form and shows the pre-7 `%geom` form commented.
+
 ## 4.4.0 — 2026-12-13
 
 - **ORCA version selector** at the top of the Keyword Builder (ORCA 7 / 6 / 5 / 4, default 7), remembered between sessions and stored with each preset. The Search tab shows the full catalog; keywords the selected version does not accept are greyed and labelled with their valid range (e.g. `Grid5` ORCA 4 only, `DEFGRID3` ORCA 5+, `GOAT` ORCA 6+, `COACH` ORCA 7+). Version-dependent controls re-offer their options: the Grid combo offers `Grid4`–`Grid6` for ORCA 4 and `defgrid1`–`3` from ORCA 5, `D4` is greyed below ORCA 5, and the PNO preset gains `NormalPNO/2026` / `TightPNO/2026` for ORCA 7. Switching version never drops a keyword already in the route: a selection the new version does not accept stays in the route as typed. Loading an existing input is unchanged — legacy keywords in it are kept whatever the selector says.

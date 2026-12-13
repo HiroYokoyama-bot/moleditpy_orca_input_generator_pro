@@ -217,9 +217,9 @@ editor for the new project.
 
 ## Block Templates
 
-One-click insertion of annotated templates for all 22 major ORCA blocks:
+One-click insertion of annotated templates for 38 ORCA blocks and block-like settings:
 
-`%output` · `%eprnmr` · `%scf` · `%geom` · `%elprop` · `%plots` · `%tddft` · `%cis` · `%rocis` · `%mrci` · `%casscf` · `%mdci` · `%neb` · `%md` · `%compound` · `%basis` · `%cpcm` · `%rel` · `%mp2` · `%dft` · `%frag` · `%freq` · `%loc` · `%esd`
+`%output` · `%eprnmr` · `%scf` · `%geom` · `%elprop` · `%plots` · `%tddft` · `%cis` · `%rocis` · `%mrci` · `%casscf` · `%mdci` · `%neb` · `%md` · `%irc` · `%dhs` · `%goat` · `%docker` · `%solvator` · `%compound` · `%basis` · `%cpcm` · `%moist` · `%rel` · `%mp2` · `%method` (GPU) · DefGrid2 · `%frag` · `%freq` · `%vpt2` · `%loc` · `%esd` · `%nbo` · `%eda` · `%symmetry` · `%xtb` · `%mecp` · `%conical`
 
 Each template includes inline comments explaining every sub-keyword and common options.
 

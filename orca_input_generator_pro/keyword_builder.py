@@ -2792,10 +2792,12 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
             triggers.add("neb")
         if "Molecular Dynamics" in job_txt:
             triggers.add("md")
+        if "IRC" in job_txt:
+            triggers.add("irc")
         return triggers
 
     def _auto_insert_blocks_for_job_type(self, *_signal_args):
-        """Append the required block when NEB/MD is newly chosen.
+        """Append the required block when NEB/MD/IRC is newly chosen.
 
         The block lands in the Blocks tab Pre-Coord box, visible and
         editable, and reaches the main dialog through the normal
@@ -2813,6 +2815,7 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
         for trigger, template_name in (
             ("neb", "%neb ... end"),
             ("md", "%md ... end"),
+            ("irc", "%irc ... end"),
         ):
             if trigger in triggers - seen and f"%{trigger}" not in combined:
                 template = next(

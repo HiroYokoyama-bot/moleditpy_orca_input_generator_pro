@@ -3468,6 +3468,8 @@ ORCA_SEARCH_CATALOG = [
         "MOREAD",
         "Read initial orbitals from a .gbw file (%moinp)",
     ),
+    KeywordEntry("Properties / Advanced", "UseSym", "Use molecular symmetry (point-group recognition and cleanup)"),
+    KeywordEntry("Properties / Advanced", "NoUseSym", "Do not use molecular symmetry"),
     KeywordEntry("Properties / Advanced", "TD-DFT", "Time-Dependent DFT excited state calculation"),
     KeywordEntry("Properties / Advanced", "TDA", "Tamm-Dancoff Approximation for excited states"),
     KeywordEntry("Properties / Advanced", "Singlets", "Calculate singlet excited states"),

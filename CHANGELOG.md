@@ -11,6 +11,8 @@ version are worth checking.
 ## 4.4.1 — 2026-12-13
 
 - **GPU block template**: the Blocks tab gains a `%method (GPU)` template (`UseGPU true`, ORCA 7+, greyed below ORCA 7) for the cuEST GPU acceleration added in ORCA 7.0, with the RIJK-only and range-separated-hybrid caveats in the template comments.
+- **More block templates**: the Blocks tab now also offers `%irc`, `%moist` (ORCA 7+), `%goat` (ORCA 6+), `%dhs` (ORCA 7+), `%nbo`, `%symmetry`, `%xtb`, `%vpt2`, `%mecp`, `%conical` and `%eda`, each with the manual-documented options commented in the template. Choosing the IRC job type in the builder appends the `%irc` template once, like NEB/MD. The `UseSym` / `NoUseSym` simple keywords join the Search catalog.
+- **%frag template corrected for ORCA 7**: `GhostFrags` moved from `%geom` into the `%frag` block in ORCA 7.0 (a breaking change); the template now writes the ORCA 7 form and shows the pre-7 `%geom` form commented.
 
 ## 4.4.0 — 2026-12-13
 

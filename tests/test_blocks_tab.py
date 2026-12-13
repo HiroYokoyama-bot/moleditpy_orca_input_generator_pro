@@ -81,6 +81,43 @@ class TestBlockTemplateCatalog(unittest.TestCase):
         self.assertFalse(_template("%docker ... end").available_in(V.V5))
         self.assertTrue(_template("%docker ... end").available_in(V.V7))
 
+    def test_audit_templates_present_with_tags(self):
+        expected = {
+            "%irc ... end": None,
+            "%moist ... end": V.V7,
+            "%goat ... end": V.V6,
+            "%dhs ... end": V.V7,
+            "%nbo ... end": None,
+            "%symmetry ... end": None,
+            "%xtb ... end": None,
+            "%vpt2 ... end": None,
+            "%mecp ... end": None,
+            "%conical ... end": None,
+            "%eda ... end": None,
+            "%method (GPU)": V.V7,
+        }
+        for name, min_version in expected.items():
+            self.assertEqual(_template(name).min_version, min_version, name)
+        self.assertFalse(_template("%moist ... end").available_in(V.V6))
+        self.assertFalse(_template("%goat ... end").available_in(V.V5))
+        self.assertEqual(len(B.BLOCK_TEMPLATES), 38)
+
+    def test_frag_template_orca7_ghostfrags_form(self):
+        text = _template("%frag (BSSE/Counterpoise)").text
+        # Active (uncommented) GhostFrags sits inside the %frag block;
+        # the pre-7 %geom form is present only as a comment.
+        active = [ln for ln in text.splitlines() if not ln.lstrip().startswith("#")]
+        self.assertTrue(any("GhostFrags {2} end" in ln for ln in active))
+        self.assertFalse(any(ln.strip() == "%geom" for ln in active))
+        self.assertIn("# %geom", text)
+
+    def test_usesym_catalog_keywords(self):
+        entries = {e.keyword: e for e in C.ORCA_SEARCH_CATALOG}
+        for keyword in ("UseSym", "NoUseSym"):
+            self.assertIn(keyword, entries)
+            self.assertIsNone(entries[keyword].min_version)
+            self.assertIsNone(entries[keyword].max_version)
+
     def test_post_coord_templates(self):
         self.assertEqual(_template("%eprnmr (NMR/J-coupling)").target, "post")
         self.assertEqual(_template("%frag (BSSE/Counterpoise)").target, "post")
@@ -305,6 +342,17 @@ class TestAutoInsertBlocks(unittest.TestCase):
         dlg = self._dialog()
         dlg.job_type.setCurrentText("MD (Molecular Dynamics)")
         self.assertEqual(dlg.get_blocks().count("%md"), 1)
+
+    def test_irc_inserted_once_and_deletion_sticks(self):
+        dlg = self._dialog()
+        dlg.job_type.setCurrentText("IRC (Intrinsic Reaction Coordinate)")
+        self.assertEqual(dlg.get_blocks().count("%irc"), 1)
+        dlg.blocks_edit.setPlainText("")
+        dlg.parse_route("! B3LYP def2-SVP IRC")
+        self.assertNotIn("%irc", dlg.get_blocks())
+        dlg.job_type.setCurrentText("Optimization Only (Opt)")
+        dlg.job_type.setCurrentText("IRC (Intrinsic Reaction Coordinate)")
+        self.assertEqual(dlg.get_blocks().count("%irc"), 1)
 
     def test_loaded_neb_route_does_not_auto_insert(self):
         # Route from loading an input: no magic insertion on open.

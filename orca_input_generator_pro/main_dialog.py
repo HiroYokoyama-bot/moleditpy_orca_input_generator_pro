@@ -672,7 +672,6 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
         self.auto_suffix_cb = QCheckBox("Auto Suffix")
         self.auto_suffix_cb.setChecked(True)
         self.auto_suffix_cb.stateChanged.connect(self.update_preview)
-        self.auto_suffix_cb.stateChanged.connect(self.save_global_settings)
         cb_layout.addWidget(self.auto_suffix_cb)
         main_layout.addLayout(cb_layout)
 
@@ -1417,10 +1416,9 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
         self.builder_dialog.show()
 
     def _on_builder_orca_version_changed(self, _index):
-        # The builder's ORCA version is an app-level preference, saved
-        # as soon as it changes (also on Cancel).
+        # App-level preference, kept in memory only here; Global settings
+        # are written when the main dialog closes.
         self._orca_version_pref = self.builder_dialog.orca_version_value()
-        self.save_global_settings()
 
     def on_builder_finished(self, result):
         if result == QDialog.DialogCode.Accepted:
@@ -2391,6 +2389,7 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
         # builder window already shut behind a dialog that stayed open.
         self._close_builder()
         self._stop_oniom_picking()
+        self.save_global_settings()
         # Accepted rather than delegated: QDialog's own closeEvent calls
         # reject(), which now asks the same question again.
         event.accept()
@@ -2437,6 +2436,7 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
 
     def accept(self):
         self._close_builder()
+        self.save_global_settings()
         super().accept()
 
     def reject(self):
@@ -2448,6 +2448,7 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
             return
         self._close_builder()
         self._stop_oniom_picking()
+        self.save_global_settings()
         super().reject()
 
     def keyPressEvent(self, event):

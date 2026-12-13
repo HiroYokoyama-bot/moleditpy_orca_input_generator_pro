@@ -395,10 +395,25 @@ class TestPresetOrcaVersion(_RealDialogTestCase):
         self.assertEqual(dlg.builder_dialog.orca_version.currentText(), before)
 
     def test_global_version_round_trip(self):
+        # Global settings are written when the main dialog closes, not
+        # when the version changes or the builder closes.
+        import json
+
         dlg = self._make_dialog()
         dlg.open_keyword_builder()
         dlg.builder_dialog.orca_version.setCurrentText("ORCA 4")
-        self.assertEqual(dlg.presets_data["Global"]["orca_version"], 4)
+        dlg.builder_dialog.reject()
+        dlg.auto_suffix_cb.setChecked(False)
+        if os.path.exists(self._settings_path):
+            with open(self._settings_path, encoding="utf-8") as f:
+                self.assertNotEqual(
+                    json.load(f).get("Global", {}).get("orca_version"), 4
+                )
+        dlg.reject()
+        with open(self._settings_path, encoding="utf-8") as f:
+            global_cfg = json.load(f)["Global"]
+        self.assertEqual(global_cfg["orca_version"], 4)
+        self.assertFalse(global_cfg["auto_suffix"])
         dlg2 = self._make_dialog()
         self.assertEqual(dlg2._orca_version_pref, 4)
 

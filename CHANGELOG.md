@@ -8,6 +8,10 @@ Bugs that produced wrong results without any visible error are marked
 of them looked plausible on screen, so files and figures made with an affected
 version are worth checking.
 
+## 4.4.1 — 2026-12-13
+
+- **GPU block template**: the Blocks tab gains a `%method (GPU)` template (`UseGPU true`, ORCA 7+, greyed below ORCA 7) for the cuEST GPU acceleration added in ORCA 7.0, with the RIJK-only and range-separated-hybrid caveats in the template comments.
+
 ## 4.4.0 — 2026-12-13
 
 - **ORCA version selector** at the top of the Keyword Builder (ORCA 7 / 6 / 5 / 4, default 7), remembered between sessions and stored with each preset. The Search tab shows the full catalog; keywords the selected version does not accept are greyed and labelled with their valid range (e.g. `Grid5` ORCA 4 only, `DEFGRID3` ORCA 5+, `GOAT` ORCA 6+, `COACH` ORCA 7+). Version-dependent controls re-offer their options: the Grid combo offers `Grid4`–`Grid6` for ORCA 4 and `defgrid1`–`3` from ORCA 5, `D4` is greyed below ORCA 5, and the PNO preset gains `NormalPNO/2026` / `TightPNO/2026` for ORCA 7. Switching version never drops a keyword already in the route: a selection the new version does not accept stays in the route as typed. Loading an existing input is unchanged — legacy keywords in it are kept whatever the selector says.

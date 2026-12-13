@@ -90,6 +90,7 @@ def _install_stubs():
     qt_core.QTimer = MagicMock
 
     qt_gui.QFont = MagicMock
+    qt_gui.QFontDatabase = MagicMock()
     qt_gui.QPalette = MagicMock
     qt_gui.QColor = MagicMock
     qt_gui.QSyntaxHighlighter = type(
@@ -441,6 +442,11 @@ class TestSetupUiStructural(unittest.TestCase):
             OrcaKeywordBuilderDialog.setup_constraints_tab(dlg)
         )
         dlg.setup_props_tab = lambda: OrcaKeywordBuilderDialog.setup_props_tab(dlg)
+        dlg.setup_blocks_tab = lambda: OrcaKeywordBuilderDialog.setup_blocks_tab(dlg)
+        dlg._on_block_row_clicked = MagicMock()
+        dlg._insert_block_template = MagicMock()
+        dlg._refresh_block_templates = MagicMock()
+        dlg._auto_insert_blocks_for_job_type = MagicMock()
         dlg.connect_signals = lambda: OrcaKeywordBuilderDialog.connect_signals(dlg)
         dlg.add_constraint = MagicMock()
         dlg.remove_constraint = MagicMock()
@@ -450,6 +456,8 @@ class TestSetupUiStructural(unittest.TestCase):
         dlg.enforce_slowconv_mutual_exclusion = MagicMock()
         dlg.enforce_opt_mutual_exclusion = MagicMock()
         dlg.on_tab_changed = MagicMock()
+        dlg._apply_orca_version = MagicMock()
+        dlg._selected_orca_version = lambda: 7
         dlg.reject = MagicMock()
         dlg.accept = MagicMock()
         dlg.setLayout = MagicMock()
@@ -1394,7 +1402,7 @@ class TestUpdatePreviewJobTypes(unittest.TestCase):
         dlg.freq_raman = _check(True)
         r = _preview_route(dlg)
         self.assertIn("NumFreq", r)
-        self.assertNotIn("Raman", r)
+        self.assertIn("Raman", r.split())
 
 
 class TestUpdatePreviewMethodOptions(unittest.TestCase):

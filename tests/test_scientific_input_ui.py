@@ -35,6 +35,26 @@ class TestScientificInput(_RealDialogTestCase):
 
     make_dialog = loading_tests.TestInputLoading.make_dialog
 
+    def insert_block_template(self, dialog, name):
+        """Insert a Blocks-tab template through the builder and accept."""
+        from orca_input_generator_pro.orca_blocks import BLOCK_TEMPLATES
+
+        builder = keyword_builder_mod.OrcaKeywordBuilderDialog(
+            None,
+            dialog.keywords_edit.toPlainText(),
+            blocks_text=dialog.adv_edit.toPlainText(),
+            post_blocks_text=dialog.post_adv_edit.toPlainText(),
+        )
+        self.addCleanup(builder.deleteLater)
+        row = [t.name for t in BLOCK_TEMPLATES].index(name)
+        builder._on_block_row_clicked(row, 0)
+        builder._insert_block_template(row)
+        dialog.builder_dialog = builder
+        from PySide6.QtWidgets import QDialog
+
+        dialog.on_builder_finished(QDialog.DialogCode.Accepted)
+
+
     def test_ghost_import_refresh_keeps_basis_only_atom_and_electron_count(self):
         dialog = self.make_dialog({})
         dialog.restore_input_text("! HF def2-SVP\n* xyz 0 2\nH 0 0 0\nH: 0 0 1\n*\n")
@@ -84,8 +104,7 @@ class TestScientificInput(_RealDialogTestCase):
 
     def test_md_template_has_a_run_after_initialization(self):
         dialog = self.make_dialog({}, mol=_make_water())
-        dialog.block_combo.setCurrentText("%md ... end")
-        dialog.insert_block_template()
+        self.insert_block_template(dialog, "%md ... end")
         text = dialog.generate_input_content()
         assert "Initvel     300_K" in text
         assert "Thermostat  NHC 300_K Timecon 10.0_fs" in text
@@ -95,8 +114,7 @@ class TestScientificInput(_RealDialogTestCase):
 
     def test_compound_keeps_nested_coordinates_inside_block(self):
         dialog = self.make_dialog({}, mol=_make_water())
-        dialog.block_combo.setCurrentText("%compound ... EndRun")
-        dialog.insert_block_template()
+        self.insert_block_template(dialog, "%compound ... EndRun")
         text = dialog.generate_input_content()
         assert "Read_Geom(1);" in text
         assert text.count("%compound") == 1
@@ -106,8 +124,7 @@ class TestScientificInput(_RealDialogTestCase):
 
     def test_fragment_template_defines_groups_after_coordinates(self):
         dialog = self.make_dialog({}, mol=_make_water())
-        dialog.block_combo.setCurrentText("%frag (BSSE/Counterpoise)")
-        dialog.insert_block_template()
+        self.insert_block_template(dialog, "%frag (BSSE/Counterpoise)")
         text = dialog.generate_input_content()
         assert "Definition" in text and "1 {0 1 2} end" in text
         assert "GhostFrags {2} end" in text

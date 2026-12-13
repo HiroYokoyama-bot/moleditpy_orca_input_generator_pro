@@ -922,6 +922,9 @@ class TestKeywordBuilderIntegration(_RealDialogTestCase):
         dlg = self._make_dialog(mol=_make_water())
         dlg.builder_dialog = MagicMock()
         dlg.builder_dialog.get_route.return_value = "! HF STO-3G"
+        dlg.builder_dialog.get_blocks.return_value = ""
+        dlg.builder_dialog.get_post_blocks.return_value = ""
+        dlg.builder_dialog.inserted_block_templates = []
         # Use main_dialog_mod's own bound QDialog (captured for real at
         # private-module load time) rather than a fresh "from PySide6.QtWidgets
         # import QDialog", which can resolve to another test file's stub

@@ -653,7 +653,9 @@ class TestParseRouteCOptCalcFC(unittest.TestCase):
 class TestParseRouteGradientHessian(unittest.TestCase):
     def test_gradient_sets_job_index(self):
         dlg = _parse("! B3LYP def2-SVP Gradient")
-        dlg.job_type.setCurrentText.assert_any_call("Gradient")
+        dlg.job_type.setCurrentText.assert_any_call(
+            "EnGrad (Single Point + Gradient)"
+        )
 
 
 # ---------------------------------------------------------------------------
@@ -739,10 +741,10 @@ class TestParseRouteGeomMaxIter(unittest.TestCase):
 
 
 class TestParseRouteEdgeCases(unittest.TestCase):
-    def test_empty_string_is_no_op(self):
-        # parse_route returns early when route is empty; no widget calls are made
+    def test_empty_string_resets_controls(self):
+        # An empty route clears stale controls instead of leaving them.
         dlg = _parse("")
-        dlg.rijcosx.setChecked.assert_not_called()
+        dlg.rijcosx.setChecked.assert_called()
 
     def test_whitespace_only_is_no_op(self):
         dlg = _parse("   ")
@@ -821,7 +823,7 @@ class TestUpdatePreviewNumFreq(unittest.TestCase):
         )
         dlg.freq_raman = _check(True)
         r = _route(dlg)
-        self.assertNotIn("Raman", r)
+        self.assertIn("Raman", r.split())
 
     def test_numfreq_not_emitted_when_freq_group_hidden(self):
         dlg = _make_preview_dialog(

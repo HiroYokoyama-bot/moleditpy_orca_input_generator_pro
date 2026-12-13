@@ -7,7 +7,7 @@
 [![GitHub tag](https://img.shields.io/github/v/tag/HiroYokoyama/moleditpy_orca_input_generator_pro?label=version)](https://github.com/HiroYokoyama/moleditpy_orca_input_generator_pro/tags)
 [![GitHub Downloads](https://img.shields.io/github/downloads/HiroYokoyama/moleditpy_orca_input_generator_pro/total)](https://github.com/HiroYokoyama/moleditpy_orca_input_generator_pro/releases)
 
-An advanced **ORCA Input Generator** plugin for **MoleditPy**, designed to streamline the creation of high-quality ORCA 5/6 calculation input files with a focus on usability, automation, and interactive 3D tools.
+An advanced **ORCA Input Generator** plugin for **MoleditPy**, designed to streamline the creation of high-quality ORCA 4–7 calculation input files with a focus on usability, automation, and interactive 3D tools.
 
 Repo: [https://github.com/HiroYokoyama/moleditpy_orca_input_generator_pro](https://github.com/HiroYokoyama/moleditpy_orca_input_generator_pro)
 
@@ -19,7 +19,7 @@ Repo: [https://github.com/HiroYokoyama/moleditpy_orca_input_generator_pro](https
 
 ## Key Features
 
-- **Comprehensive Keyword Builder** — tabbed GUI covering methods, job types, solvation, dispersion, TD-DFT, constraints, and all advanced options
+- **Comprehensive Keyword Builder** — tabbed GUI covering methods, job types, solvation, dispersion, TD-DFT, constraints, and all advanced options, with an ORCA version selector (7/6/5/4): keywords only some versions accept (e.g. `Grid5` for ORCA 4, `DEFGRID3` from ORCA 5, `GOAT` from ORCA 6) are greyed and labelled in the Search tab
 - **Real-time Preview** — generated keyword line and full `.inp` file update instantly as you make changes
 - **Round-trip Parsing** — open an existing `.inp` file and all settings are restored into the UI
 - **Interactive Constraints & Scans** — click atoms in the MoleditPy 3D viewer to define distance/angle/dihedral constraints or coordinate scans
@@ -28,7 +28,33 @@ Repo: [https://github.com/HiroYokoyama/moleditpy_orca_input_generator_pro](https
 - **Job Manager Relay Tag** — tick a box to fill the `* xyzfile` filename with a configurable tag (`[prevfile:.xyz]` by default) instead of a literal filename; the Job Manager plugin resolves it to the real geometry from whichever job you pick when this input is submitted. The tag text is editable and can be saved as the default for new documents
 - **Syntax Highlighting** — `.inp` files get colour-coded keywords, blocks, and resource headers
 - **Session Persistence** — last-used settings are saved and restored between sessions
-- **599 automated tests** across all features
+- **750+ automated tests** across all features
+
+---
+
+## Keyword Builder
+
+The Keyword Builder dialog assembles the `!` keyword line (and the blocks
+that belong with it) from eight tabs. Above the tabs sits the **ORCA
+version selector** (ORCA 7 / 6 / 5 / 4, default 7): keywords only some
+versions accept are greyed and labelled with their valid range in the
+Search tab (e.g. `Grid5` ORCA 4 only, `DEFGRID3` from ORCA 5, `GOAT`
+from ORCA 6, `COACH` from ORCA 7), and version-dependent controls
+re-offer their options — the Grid combo offers `Grid4`–`Grid6` for
+ORCA 4 and `defgrid1`–`3` from ORCA 5, and the PNO preset gains
+`NormalPNO/2026` / `TightPNO/2026` for ORCA 7. The choice is remembered
+between sessions and stored with each preset.
+
+| Tab | Screenshot | Controls |
+|-----|------------|----------|
+| Job Type | <img src="img/tab-job-type.png" width="320"> | Job task (Opt, Freq, OptTS, IRC, NEB, GOAT, …), NEB variant, SCF convergence thresholds, optimization and frequency options |
+| Method/Basis | <img src="img/tab-method-basis.png" width="320"> | Method type and name, basis set, auxiliary (RI) and CABS (F12) basis sets |
+| Solvation/Dispersion | <img src="img/tab-solvation-dispersion.png" width="320"> | Implicit solvation model (CPCM, SMD, ALPB) and solvent, dispersion correction (D2, D3BJ, D3Zero, D4, NL) |
+| TD-DFT | <img src="img/tab-td-dft.png" width="320"> | Excited-state roots, triplet states, TDA, target root (IRoot) |
+| Constraints/Scan | <img src="img/tab-constraints-scan.png" width="320"> | Distance/angle/dihedral constraints and coordinate scans, picked in the 3D viewer |
+| Advanced | <img src="img/tab-advanced.png" width="320"> | RIJCOSX, integration grid, relativistic Hamiltonian, PNO preset, population analysis, properties, print level, frozen core, broken symmetry, initial guess / MOREAD |
+| Blocks | <img src="img/tab-blocks.png" width="320"> | %-block templates (%scf, %geom, %tddft, %docker, …) appended into editable Pre-Coord / Post-Coord text boxes, synced with the main dialog; templates greyed by ORCA version and also searchable from the Search tab |
+| Search | <img src="img/tab-search.png" width="320"> | Full keyword catalog (methods, basis sets, job types, …) with text/category filtering; Apply writes the keyword into the matching control or the route |
 
 ---
 

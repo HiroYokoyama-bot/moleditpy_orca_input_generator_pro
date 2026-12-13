@@ -9,6 +9,7 @@ import pytest
 
 pytest.importorskip("PySide6")
 
+import orca_input_generator_pro.keyword_builder as keyword_builder_mod
 from orca_input_generator_pro.keyword_builder import OrcaKeywordBuilderDialog
 
 
@@ -30,6 +31,7 @@ def test_orca_keyword_builder_search_tab():
         font=MagicMock(),
         update_preview=MagicMock(),
         _filter_search_table=MagicMock(),
+        _recolor_search_table=MagicMock(),
     )
     dlg._populate_search_database = (
         lambda: OrcaKeywordBuilderDialog._populate_search_database(dlg)
@@ -40,7 +42,12 @@ def test_orca_keyword_builder_search_tab():
         )
     )
 
-    dlg._populate_search_database()
+    real_button = keyword_builder_mod.QPushButton
+    keyword_builder_mod.QPushButton = MagicMock()
+    try:
+        dlg._populate_search_database()
+    finally:
+        keyword_builder_mod.QPushButton = real_button
     assert len(dlg._search_catalog) > 0
 
     # Test applying a method
@@ -122,7 +129,10 @@ def test_orca_search_l_opth_is_in_the_catalog_and_written_as_typed():
     # of its own, so it goes to the route as the raw keyword.
     from orca_input_generator_pro.constants import ORCA_SEARCH_CATALOG
 
-    assert any(k == "L-OptH" and c == "Job Types" for c, k, _ in ORCA_SEARCH_CATALOG)
+    assert any(
+        e.keyword == "L-OptH" and e.category == "Job Types"
+        for e in ORCA_SEARCH_CATALOG
+    )
     dlg = types.SimpleNamespace(_search_extra_keywords=[], update_preview=MagicMock())
     dlg._add_search_keyword = (
         lambda keyword: OrcaKeywordBuilderDialog._add_search_keyword(dlg, keyword)

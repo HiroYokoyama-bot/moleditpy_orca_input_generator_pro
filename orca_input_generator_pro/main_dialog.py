@@ -50,6 +50,7 @@ from .constants import (
     BASIS_MODES_GHOST,
     GHOST_BARE_BASIS,
     LEGACY_BASIS_MODES,
+    ORCA_VERSIONS,
 )
 from .highlighter import OrcaSyntaxHighlighter
 from .input_loading import InputLoadingMixin, coordinates_for_route, write_input
@@ -1677,10 +1678,20 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
             self.keywords_edit.toPlainText(),
             mol=self.mol,
             main_window=self.parent(),
+            orca_version=getattr(self, "_orca_version_pref", None),
+        )
+        self.builder_dialog.orca_version.currentIndexChanged.connect(
+            self._on_builder_orca_version_changed
         )
         self.builder_dialog.store_state()
         self.builder_dialog.finished.connect(lambda r: self.on_builder_finished(r))
         self.builder_dialog.show()
+
+    def _on_builder_orca_version_changed(self, _index):
+        # The builder's ORCA version is an app-level preference, saved
+        # as soon as it changes (also on Cancel).
+        self._orca_version_pref = self.builder_dialog.orca_version_value()
+        self.save_global_settings()
 
     def on_builder_finished(self, result):
         if result == QDialog.DialogCode.Accepted:
@@ -2477,6 +2488,8 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
                 self.auto_suffix_cb.setChecked(global_cfg["auto_suffix"])
             if hasattr(self, "relay_tag_edit") and "relay_tag" in global_cfg:
                 self.relay_tag_edit.setText(global_cfg["relay_tag"])
+            if global_cfg.get("orca_version") in [int(v) for v in ORCA_VERSIONS]:
+                self._orca_version_pref = global_cfg["orca_version"]
 
         self.update_preset_combo()
 
@@ -2521,6 +2534,15 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
         self.second_job_xyz_name.setText(data.get("second_job_xyz_name", ""))
         self.second_job_adv.setPlainText(data.get("second_job_adv", ""))
         self._restore_atom_basis(data.get("atom_basis", data.get("ghost_basis", {})))
+        # Presets saved before the version selector have no field; those
+        # leave the current/global version alone.
+        if data.get("orca_version") in [int(v) for v in ORCA_VERSIONS]:
+            self._orca_version_pref = data["orca_version"]
+            builder = getattr(self, "builder_dialog", None)
+            if builder is not None:
+                builder.orca_version.setCurrentText(
+                    f"ORCA {data['orca_version']}"
+                )
         self._update_second_job_ui()
 
         self.update_preview()
@@ -2542,6 +2564,8 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
                 "second_job_xyz_name": self.second_job_xyz_name.text(),
                 "second_job_adv": self.second_job_adv.toPlainText(),
                 "atom_basis": {sym: list(val) for sym, val in self.atom_basis.items()},
+                "orca_version": getattr(self, "_orca_version_pref", None)
+                or int(ORCA_VERSIONS[0]),
             }
             self.save_presets_to_file()
             self.update_preset_combo()
@@ -2574,6 +2598,8 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
             self.presets_data["Global"] = {}
         if hasattr(self, "auto_suffix_cb"):
             self.presets_data["Global"]["auto_suffix"] = self.auto_suffix_cb.isChecked()
+        if getattr(self, "_orca_version_pref", None) is not None:
+            self.presets_data["Global"]["orca_version"] = self._orca_version_pref
         self.save_presets_to_file()
 
     # --- Charge/Mult Logic ---

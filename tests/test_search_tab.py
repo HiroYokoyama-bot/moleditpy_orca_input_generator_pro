@@ -122,7 +122,10 @@ def test_orca_search_l_opth_is_in_the_catalog_and_written_as_typed():
     # of its own, so it goes to the route as the raw keyword.
     from orca_input_generator_pro.constants import ORCA_SEARCH_CATALOG
 
-    assert any(k == "L-OptH" and c == "Job Types" for c, k, _ in ORCA_SEARCH_CATALOG)
+    assert any(
+        e.keyword == "L-OptH" and e.category == "Job Types"
+        for e in ORCA_SEARCH_CATALOG
+    )
     dlg = types.SimpleNamespace(_search_extra_keywords=[], update_preview=MagicMock())
     dlg._add_search_keyword = (
         lambda keyword: OrcaKeywordBuilderDialog._add_search_keyword(dlg, keyword)

@@ -1,9 +1,16 @@
+import re
+from enum import IntEnum
+from typing import NamedTuple, Optional
+
 # ORCA Methods (Cleaned)
 ALL_ORCA_METHODS = [
     # 密度汎関数理論 (DFT)
+    "ADFT",
     "B2GP-PLYP",
+    "B2NC-PLYP",
     "B2PLYP",
     "B3LYP",
+    "B3LYP-3c",
     "B3PW91",
     "B97-3c",
     "B97M-V",
@@ -12,8 +19,11 @@ ALL_ORCA_METHODS = [
     "BP",
     "BP86",
     "CAM-B3LYP",
+    "COACH",
+    "CSF-ROPT2",
     "DSD-BLYP",
     "DSD-PBEP86",
+    "g-xTB",
     "LC-PBE",
     "M06",
     "M062X",
@@ -27,10 +37,14 @@ ALL_ORCA_METHODS = [
     "PBEh-3c",
     "PW91",
     "PWPB95",
+    "QM/SURFF",
     "r2SCAN",
     "r2SCAN-3c",
+    "r2SCAN50",
     "revPBE",
     "revPBE0",
+    "RIJK-SCS-MP2",
+    "RPAC",
     "SCAN",
     "TPSS",
     "TPSSh",
@@ -82,6 +96,7 @@ ALL_ORCA_METHODS = [
     "F12/D-DLPNO-MP2",
     "F12/D-RI-MP2",
     "HF",
+    "kPr2SCAN50",
     "MP2",
     "MP3",
     "MRCI",
@@ -91,17 +106,24 @@ ALL_ORCA_METHODS = [
     "OO-RI-MP2",
     "OO-RI-SCS-MP2",
     "OO-RI-SOS-MP2",
+    "Pr2SCAN50",
+    "Pr2SCAN69",
+    "PZ81",
     "QCISD",
     "QCISD(T)",
     "QCISD(T)-F12",
     "QCISD(T)-F12/RI",
     "QCISD-F12",
     "QCISD-F12/RI",
+    "r2SCAN0",
+    "r2SCANh",
     "RI-CEPA/1-F12",
     "RI-MP2",
+    "RIJKMP2",
     "ROCIS",
     "RI-SCS-MP2",
     "RI-SOS-MP2",
+    "RIJK-MP2",
     "ROHF",
     "SCS-MP2",
     "SCS-MP3",
@@ -128,6 +150,14 @@ ALL_ORCA_METHODS = [
     "NATIVE-XTB1",
     "NATIVE-XTB2",
     "PM3",
+    "RIJK-OO-MP2",
+    "SKALA",
+    "SURFF",
+    "wB97M-D4rev",
+    "wB97X-3c",
+    "wB97X-D4rev",
+    "wPr2SCAN50",
+    "wr2SCAN",
     "XTB",
     "XTB0",
     "XTB1",
@@ -205,9 +235,11 @@ ALL_ORCA_BASIS_SETS = [
     "6-31G(d,p)",
     "6-31G*",
     "6-31G**",
+    "AHGBS",
     "AHGBS-5",
     "AHGBS-7",
     "AHGBS-9",
+    "AHGBSP",
     "AHGBSP1-5",
     "AHGBSP1-7",
     "AHGBSP1-9",
@@ -300,6 +332,14 @@ ALL_ORCA_BASIS_SETS = [
     "aug-pcX-2",
     "aug-pcX-3",
     "aug-pcX-4",
+    "aug-pecS-1",
+    "aug-pecS-2",
+    "AUG-SIGMADZ0",
+    "AUG-SIGMADZ2",
+    "AUG-SIGMAQZ0",
+    "AUG-SIGMAQZ2",
+    "AUG-SIGMATZ0",
+    "AUG-SIGMATZ2",
     "cc-pCV5Z",
     "cc-pCV5Z-PP",
     "cc-pCV6Z",
@@ -354,6 +394,7 @@ ALL_ORCA_BASIS_SETS = [
     "cc-pwCVTZ-DK3",
     "cc-pwCVTZ-PP",
     "CRENBL",
+    "CRENBL-ECP",
     "D95",
     "D95p",
     "def-SV(P)",
@@ -375,6 +416,7 @@ ALL_ORCA_BASIS_SETS = [
     "def2-TZVPD",
     "def2-TZVPP",
     "def2-TZVPPD",
+    "DH-SVPD",
     "dhf-QZVP",
     "dhf-QZVP-2c",
     "dhf-QZVPP",
@@ -404,9 +446,11 @@ ALL_ORCA_BASIS_SETS = [
     "haV(5+d)Z",
     "haV(Q+d)Z",
     "haV(T+d)Z",
+    "HGBS",
     "HGBS-5",
     "HGBS-7",
     "HGBS-9",
+    "HGBSP",
     "HGBSP1-5",
     "HGBSP1-7",
     "HGBSP1-9",
@@ -429,6 +473,24 @@ ALL_ORCA_BASIS_SETS = [
     "LANL2DZ",
     "LANL2TZ",
     "LANL2TZ(f)",
+    "lcecp-0-QZVP",
+    "lcecp-0-QZVPP",
+    "lcecp-0-SV(P)",
+    "lcecp-0-SVP",
+    "lcecp-0-TZVP",
+    "lcecp-0-TZVPP",
+    "lcecp-1-QZVP",
+    "lcecp-1-QZVPP",
+    "lcecp-1-SV(P)",
+    "lcecp-1-SVP",
+    "lcecp-1-TZVP",
+    "lcecp-1-TZVPP",
+    "lcecp-2-QZVP",
+    "lcecp-2-QZVPP",
+    "lcecp-2-SV(P)",
+    "lcecp-2-SVP",
+    "lcecp-2-TZVP",
+    "lcecp-2-TZVPP",
     "m6-31G",
     "m6-31G*",
     "ma-def-TZVP",
@@ -461,6 +523,7 @@ ALL_ORCA_BASIS_SETS = [
     "MINI",
     "MINIS",
     "MINIX",
+    "MP-SVP",
     "old-DKH-SV(P)",
     "old-DKH-SVP",
     "old-DKH-TZV(P)",
@@ -510,6 +573,11 @@ ALL_ORCA_BASIS_SETS = [
     "pcX-2",
     "pcX-3",
     "pcX-4",
+    "pecJ-1",
+    "pecJ-2",
+    "pecS-1",
+    "pecS-2",
+    "qavg-vSZPs",
     "QZVP",
     "QZVPP",
     "Sapporo-DKH3-DZP-2012",
@@ -532,6 +600,12 @@ ALL_ORCA_BASIS_SETS = [
     "saug-ANO-pVDZ",
     "saug-ANO-pVQZ",
     "saug-ANO-pVTZ",
+    "SIGMADZ0",
+    "SIGMADZ2",
+    "SIGMAQZ0",
+    "SIGMAQZ2",
+    "SIGMATZ0",
+    "SIGMATZ2",
     "STO-3G",
     "SV",
     "SV(P)",
@@ -596,637 +670,2652 @@ LEGACY_METHOD_ALIASES = {
 # (ORCA 6.1 manual, Table 2.56). C-PCM and SMD have all of them.
 ALPB_UNSUPPORTED_SOLVENTS = ("Cyclohexane", "CCl4", "Pyridine")
 
+class OrcaVersion(IntEnum):
+    """ORCA major versions the builder can target."""
+
+    V4 = 4
+    V5 = 5
+    V6 = 6
+    V7 = 7
+
+
+# Newest first; the first entry is the builder's default.
+ORCA_VERSIONS = (OrcaVersion.V7, OrcaVersion.V6, OrcaVersion.V5, OrcaVersion.V4)
+
+
+class KeywordEntry(NamedTuple):
+    """One simple-input keyword offered by the builder's Search tab.
+
+    min_version/max_version bound the ORCA major versions that accept
+    the keyword; None means unbounded. Only documented version
+    differences are tagged; untagged entries are offered for every
+    version.
+    """
+
+    category: str
+    keyword: str
+    description: str
+    min_version: Optional[OrcaVersion] = None
+    max_version: Optional[OrcaVersion] = None
+
+    def available_in(self, version):
+        if self.min_version is not None and version < self.min_version:
+            return False
+        if self.max_version is not None and version > self.max_version:
+            return False
+        return True
+
+    def version_label(self):
+        """Short valid-range label; '' when valid for every version."""
+        lo, hi = self.min_version, self.max_version
+        if lo is None and hi is None:
+            return ""
+        if hi is not None and (lo is None and hi == ORCA_VERSIONS[-1] or lo == hi):
+            return f"ORCA {int(hi)} only"
+        if hi is None:
+            return f"ORCA {int(lo)}+"
+        if lo is None:
+            return f"ORCA {int(hi)} and earlier"
+        return f"ORCA {int(lo)}-{int(hi)}"
+
+
+def catalog_for_version(catalog, version):
+    """Entries of *catalog* accepted by ORCA major *version*."""
+    return [entry for entry in catalog if entry.available_in(version)]
+
+
 ORCA_SEARCH_CATALOG = [
     # --- Job Types & Tasks ---
-    ("Job Types", "Opt", "Geometry Optimization to local ground-state minimum"),
-    ("Job Types", "OptH", "Optimize Hydrogens only (keeps heavy atoms constrained)"),
-    (
+    KeywordEntry("Job Types", "Opt", "Geometry Optimization to local ground-state minimum"),
+    KeywordEntry("Job Types", "OptH", "Optimize Hydrogens only (keeps heavy atoms constrained)"),
+    KeywordEntry(
         "Job Types",
         "L-OptH",
         "Hydrogen-only optimization with the L-BFGS optimizer (Cartesian, large systems)",
+        min_version=OrcaVersion.V5,
     ),
-    (
+    KeywordEntry(
         "Job Types",
         "Freq",
         "Harmonic Vibrational Frequency Calculation & Thermochemistry",
     ),
-    (
+    KeywordEntry(
         "Job Types",
         "Opt Freq",
         "Geometry Optimization followed by Frequency Calculation",
     ),
-    ("Job Types", "NumFreq", "Numerical (finite difference) Frequency Calculation"),
-    ("Job Types", "SP", "Single-Point Energy Calculation"),
-    ("Job Types", "OptTS", "Transition State Optimization"),
-    ("Job Types", "Scan", "Relaxed Potential Energy Surface Scan (%geom Scan block)"),
-    ("Job Types", "IRC", "Intrinsic Reaction Coordinate path integration"),
-    ("Job Types", "NEB", "Nudged Elastic Band reaction pathway search"),
-    ("Job Types", "NEB-CI", "Climbing-Image Nudged Elastic Band for exact TS location"),
-    ("Job Types", "NEB-TS", "NEB followed automatically by TS optimization"),
-    (
+    KeywordEntry("Job Types", "NumFreq", "Numerical (finite difference) Frequency Calculation"),
+    KeywordEntry("Job Types", "SP", "Single-Point Energy Calculation"),
+    KeywordEntry("Job Types", "OptTS", "Transition State Optimization"),
+    KeywordEntry("Job Types", "Scan", "Relaxed Potential Energy Surface Scan (%geom Scan block)"),
+    KeywordEntry("Job Types", "IRC", "Intrinsic Reaction Coordinate path integration"),
+    KeywordEntry("Job Types", "NEB", "Nudged Elastic Band reaction pathway search"),
+    KeywordEntry("Job Types", "NEB-CI", "Climbing-Image Nudged Elastic Band for exact TS location"),
+    KeywordEntry("Job Types", "NEB-TS", "NEB followed automatically by TS optimization"),
+    KeywordEntry(
         "Job Types",
         "FAST-NEB-TS",
         "Fast NEB pre-optimization followed by TS optimization",
     ),
-    ("Job Types", "LOOSE-NEB-TS", "Loose NEB path search with TS refinement"),
-    ("Job Types", "TIGHT-NEB-TS", "Tight convergence NEB-TS search"),
-    ("Job Types", "ZOOM-NEB", "Zooming NEB around highest energy image"),
-    (
+    KeywordEntry("Job Types", "LOOSE-NEB-TS", "Loose NEB path search with TS refinement"),
+    KeywordEntry("Job Types", "TIGHT-NEB-TS", "Tight convergence NEB-TS search"),
+    KeywordEntry("Job Types", "ZOOM-NEB", "Zooming NEB around highest energy image"),
+    KeywordEntry(
         "Job Types",
         "NEB-IDPP",
         "NEB with Image-Dependent Pair Potential initial interpolation",
     ),
-    ("Job Types", "MD", "Born-Oppenheimer Molecular Dynamics (BOMD) simulation"),
-    (
+    KeywordEntry("Job Types", "MD", "Born-Oppenheimer Molecular Dynamics (BOMD) simulation"),
+    KeywordEntry(
         "Job Types",
         "GOAT",
         "Global Optimization Algorithm for Transitions and Conformers",
+        min_version=OrcaVersion.V6,
     ),
-    ("Job Types", "Gradient", "Analytical Energy Gradient calculation"),
-    ("Job Types", "EnGrad", "Single Point Energy + Analytical Gradient"),
-    ("Job Types", "NumGrad", "Numerical Gradient Calculation"),
-    ("Job Types", "ESD(ABS)", "Excited State Dynamics vibronic absorption spectrum"),
-    (
+    KeywordEntry("Job Types", "Gradient", "Analytical Energy Gradient calculation"),
+    KeywordEntry("Job Types", "EnGrad", "Single Point Energy + Analytical Gradient"),
+    KeywordEntry("Job Types", "NumGrad", "Numerical Gradient Calculation"),
+    KeywordEntry("Job Types", "ESD(ABS)", "Excited State Dynamics vibronic absorption spectrum"),
+    KeywordEntry(
         "Job Types",
         "ESD(FLUOR)",
         "Excited State Dynamics vibronic fluorescence spectrum",
     ),
-    ("Job Types", "NMR", "NMR chemical shielding and spin-spin couplings"),
-    ("Job Types", "TightOpt", "Tight geometry optimization convergence criteria"),
-    ("Job Types", "VeryTightOpt", "Very tight geometry optimization criteria"),
-    ("Job Types", "LooseOpt", "Loose geometry optimization convergence criteria"),
-    ("Job Types", "COpt", "Cartesian geometry optimization (avoids internal coords)"),
-    ("Job Types", "CalcFC", "Calculate force constants at the first optimization step"),
-    (
+    KeywordEntry("Job Types", "NMR", "NMR chemical shielding and spin-spin couplings"),
+    KeywordEntry("Job Types", "TightOpt", "Tight geometry optimization convergence criteria"),
+    KeywordEntry("Job Types", "VeryTightOpt", "Very tight geometry optimization criteria"),
+    KeywordEntry("Job Types", "LooseOpt", "Loose geometry optimization convergence criteria"),
+    KeywordEntry("Job Types", "COpt", "Cartesian geometry optimization (avoids internal coords)"),
+    KeywordEntry("Job Types", "CalcFC", "Calculate force constants at the first optimization step"),
+    KeywordEntry(
         "Job Types",
         "CalcHess",
         "Calculate exact Hessian at first step (recommended for TS)",
     ),
-    ("Job Types", "MaxIter 256", "Set maximum geometry optimization iterations to 256"),
-    (
+    KeywordEntry("Job Types", "MaxIter 256", "Set maximum geometry optimization iterations to 256"),
+    KeywordEntry(
         "Job Types",
         "Raman",
-        "Raman intensities: a frequency job with %elprop Polar true",
+        "Calculate Raman spectrum (algorithm from context)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "Raman(1)",
+        "Calculate Raman spectrum (2n+1 rule)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "Raman(2)",
+        "Calculate Raman spectrum (asymmetric second-order expression)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "L-Opt",
+        "L-BFGS geometry optimization (Cartesian, large systems)",
+        min_version=OrcaVersion.V5,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "QUICKDOCK",
+        "DOCKER docking with quick settings",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "NORMALDOCK",
+        "DOCKER docking with normal settings",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "COMPLETEDOCK",
+        "DOCKER docking with complete settings",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "DOCK(GFN-FF)",
+        "DOCKER docking with the GFN-FF force field",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "DOCK(GFN0-XTB)",
+        "DOCKER docking with GFN0-xTB",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "DOCK(GFN1-XTB)",
+        "DOCKER docking with GFN1-xTB",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "DOCK(GFN2-XTB)",
+        "DOCKER docking with GFN2-xTB",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "DELTASCF",
+        "Delta-SCF excited-state calculation (with UHF)",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "GOAT-COARSE",
+        "GOAT conformer search with coarse settings",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "GOAT-DIVERSITY",
+        "GOAT conformer search emphasizing diversity",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "RIGIDBODYOPT",
+        "Rigid-body geometry optimization",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "MD-L-Opt",
+        "MD-based L-BFGS optimization (pre-6.1 L-Opt)",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "MD-L-OptH",
+        "MD-based hydrogen-only L-BFGS optimization",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "QMMMSetup",
+        "Set up a QM/MM calculation",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "LooseIRC",
+        "IRC with loose convergence thresholds",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "NormalIRC",
+        "IRC with normal convergence thresholds",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "TightIRC",
+        "IRC with tight convergence thresholds",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "VeryTightIRC",
+        "IRC with very tight convergence thresholds",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "DHS",
+        "Dewar-Healy-Stewart double-ended saddle-point search",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Job Types",
+        "DHS-TS",
+        "DHS search followed by TS optimization",
+        min_version=OrcaVersion.V7,
     ),
     # --- Methods / Functionals ---
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "B3LYP",
         "Becke 3-parameter hybrid GGA (20% HF exchange)",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "PBE0",
         "Perdew-Burke-Ernzerhof hybrid functional (25% HF exchange)",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "wB97X-D3",
         "Head-Gordon range-separated hybrid with D3 dispersion",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "wB97M-V",
         "High-accuracy range-separated meta-GGA with VV10",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "wB97X-D4",
         "Range-separated hybrid functional with D4 dispersion",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "wB97X-V",
         "Range-separated hybrid with VV10 non-local dispersion",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "r2SCAN-3c",
         "Fast composite meta-GGA with mTZVP tailored basis",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "B97-3c",
         "Fast composite method for large systems with mSVP basis",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "PBEh-3c",
         "Fast composite hybrid functional with modified def2-SVP",
     ),
-    ("Methods / Functionals", "r2SCAN", "Modern accurate meta-GGA functional"),
-    (
+    KeywordEntry("Methods / Functionals", "r2SCAN", "Modern accurate meta-GGA functional"),
+    KeywordEntry(
         "Methods / Functionals",
         "SCAN",
         "Strongly constrained and appropriately normed meta-GGA",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "M062X",
         "Truhlar high-nonlocality hybrid meta-GGA (54% HF exchange)",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "M06",
         "Minnesota hybrid meta-GGA for transition metal chemistry",
     ),
-    ("Methods / Functionals", "M06L", "Minnesota local pure meta-GGA functional"),
-    (
+    KeywordEntry("Methods / Functionals", "M06L", "Minnesota local pure meta-GGA functional"),
+    KeywordEntry(
         "Methods / Functionals",
         "CAM-B3LYP",
         "Handy range-separated hybrid for charge-transfer & TD-DFT",
     ),
-    ("Methods / Functionals", "LC-PBE", "Long-range corrected PBE functional"),
-    (
+    KeywordEntry("Methods / Functionals", "LC-PBE", "Long-range corrected PBE functional"),
+    KeywordEntry(
         "Methods / Functionals",
         "B2PLYP",
         "Grimme double-hybrid functional (with MP2 correlation)",
     ),
-    ("Methods / Functionals", "B2GP-PLYP", "General purpose double-hybrid functional"),
-    (
+    KeywordEntry("Methods / Functionals", "B2GP-PLYP", "General purpose double-hybrid functional"),
+    KeywordEntry(
         "Methods / Functionals",
         "DSD-BLYP",
         "Dispersion-corrected spin-component-scaled double hybrid",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "DSD-PBEP86",
         "Dispersion-corrected spin-component-scaled double hybrid",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "mPW2PLYP",
         "Modified PW91 exchange double-hybrid functional",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "PWPB95",
         "Perdew-Wang modified double hybrid functional",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "DLPNO-CCSD(T)",
         "Domain-based local pair natural orbital CCSD(T)",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "DLPNO-CCSD",
         "Domain-based local pair natural orbital CCSD",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "DLPNO-MP2",
         "Domain-based local pair natural orbital MP2",
     ),
-    ("Methods / Functionals", "MP2", "Second-order Møller-Plesset perturbation theory"),
-    ("Methods / Functionals", "RI-MP2", "Resolution-of-identity accelerated MP2"),
-    ("Methods / Functionals", "HF", "Hartree-Fock self-consistent field"),
-    (
+    KeywordEntry("Methods / Functionals", "MP2", "Second-order Møller-Plesset perturbation theory"),
+    KeywordEntry("Methods / Functionals", "RI-MP2", "Resolution-of-identity accelerated MP2"),
+    KeywordEntry("Methods / Functionals", "HF", "Hartree-Fock self-consistent field"),
+    KeywordEntry(
         "Methods / Functionals",
         "UHF",
         "Unrestricted Hartree-Fock for open-shell systems",
     ),
-    ("Methods / Functionals", "ROHF", "Restricted Open-Shell Hartree-Fock"),
-    (
+    KeywordEntry("Methods / Functionals", "ROHF", "Restricted Open-Shell Hartree-Fock"),
+    KeywordEntry(
         "Methods / Functionals",
         "PBE",
         "Perdew-Burke-Ernzerhof non-empirical GGA functional",
     ),
-    ("Methods / Functionals", "BP86", "Becke 88 exchange with Perdew 86 correlation"),
-    ("Methods / Functionals", "BLYP", "Becke-Lee-Yang-Parr pure GGA functional"),
-    (
+    KeywordEntry("Methods / Functionals", "BP86", "Becke 88 exchange with Perdew 86 correlation"),
+    KeywordEntry("Methods / Functionals", "BLYP", "Becke-Lee-Yang-Parr pure GGA functional"),
+    KeywordEntry(
         "Methods / Functionals",
         "TPSS",
         "Tao-Perdew-Staroverov-Scuseria meta-GGA functional",
     ),
-    ("Methods / Functionals", "TPSSh", "Hybrid meta-GGA functional (10% HF exchange)"),
-    (
+    KeywordEntry("Methods / Functionals", "TPSSh", "Hybrid meta-GGA functional (10% HF exchange)"),
+    KeywordEntry(
         "Methods / Functionals",
         "B3PW91",
         "Becke 3-parameter hybrid with PW91 correlation",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "CASSCF",
         "Complete active space multiconfigurational SCF",
     ),
-    (
+    KeywordEntry(
         "Methods / Functionals",
         "NEVPT2",
         "N-electron valence perturbation theory for CASSCF",
     ),
-    ("Methods / Functionals", "MRCI", "Multireference Configuration Interaction"),
-    ("Methods / Functionals", "CCSD", "Coupled Cluster Singles and Doubles"),
-    (
+    KeywordEntry("Methods / Functionals", "MRCI", "Multireference Configuration Interaction"),
+    KeywordEntry("Methods / Functionals", "CCSD", "Coupled Cluster Singles and Doubles"),
+    KeywordEntry(
         "Methods / Functionals",
         "CCSD(T)",
         "Coupled Cluster with Singles, Doubles and perturbative Triples",
     ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "r2SCANh",
+        "r2SCAN hybrid functional (10% HF exchange)",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "r2SCAN0",
+        "r2SCAN hybrid functional (25% HF exchange)",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "r2SCAN50",
+        "r2SCAN hybrid functional (50% HF exchange)",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "wr2SCAN",
+        "Range-separated r2SCAN hybrid functional",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "wB97X-3c",
+        "Range-separated composite method with vDZP basis",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "Pr2SCAN50",
+        "r2SCAN double-hybrid functional",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "Pr2SCAN69",
+        "r2SCAN double-hybrid functional",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "wPr2SCAN50",
+        "Range-separated r2SCAN double-hybrid functional",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "kPr2SCAN50",
+        "r2SCAN double-hybrid functional",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "wB97X-D4rev",
+        "wB97X with revised D4 dispersion parameters",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "wB97M-D4rev",
+        "wB97M with revised D4 dispersion parameters",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "B3LYP-3c",
+        "B3LYP composite method with tailored basis",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "B2NC-PLYP",
+        "Double-hybrid functional",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "COACH",
+        "Range-separated hybrid meta-GGA (LibXC, with SC-NL and D4)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "SKALA",
+        "Microsoft Skala deep-learning meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "PZ81",
+        "Perdew-Zunger 1981 LDA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "SURFF",
+        "Simple, Universal and Robust Force Field",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "QM/SURFF",
+        "QM/MM with SURFF as the MM part",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "g-xTB",
+        "g-xTB semi-empirical method via the xtb interface",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "ADFT",
+        "Analytic DFT (HFS/X-alpha) reference",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "ADFT(XAlpha)",
+        "Analytic DFT with X-alpha exchange",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "ADFT(HF)",
+        "Analytic DFT with HF exchange",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "ADFT(CC)",
+        "Analytic DFT with coupled-cluster correlation",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "XFit/1",
+        "ADFT exchange fitting variant 1",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "XFit/2",
+        "ADFT exchange fitting variant 2",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "RPAC",
+        "RI-RPA correlation energy on a DFT/HF reference",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "RIJK-MP2",
+        "RI-JK based MP2",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "RIJKMP2",
+        "RI-JK based MP2 (alternate spelling)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "RIJK-SCS-MP2",
+        "RI-JK based spin-component-scaled MP2",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "RIJK-OO-MP2",
+        "RI-JK based orbital-optimized MP2",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "CSF-ROPT2",
+        "Restricted open-shell PT2 for CSF-ROHF references",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(DLB97)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(EDF1)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HCTH120)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HCTH147)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HCTH407)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HCTH407P)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HCTH93)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HCTHP14)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HCTHP76)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HLE16)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(KT1)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MOHLYP)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MOHLYP2)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MPWLYP1W)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(NCAP)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBE1W)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBELYP1W)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(TH1)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(TH2)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(TH3)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(TH4)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(THFC)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(THFCFO)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(THFCO)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(THFL)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(AM05)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(APBE)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CHACHIYO)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(GAM)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HCTH-A)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(N12)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBEMOL)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBESOL)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBEFE)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBEINT)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(Q2D)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(RGE2)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SG4)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SOGGA11)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SPBE)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SSB)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(XPBE)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B97-3c)",
+        "LibXC GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CC06)",
+        "LibXC meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HLE17)",
+        "LibXC meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LAK)",
+        "LibXC meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LP90)",
+        "LibXC meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(t-HLE17)",
+        "LibXC meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(TPSSLYP1W)",
+        "LibXC meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(ZLP)",
+        "LibXC meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(M11L)",
+        "LibXC meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MN12L)",
+        "LibXC meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(APBE0)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(APF)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B1WC)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B3LYP-MCM1)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B3LYP-MCM2)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B97-1)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B97-1P)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B97-2)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B97-3)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B97-K)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CAM-O3LYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CAM-PBEH)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CAM-QTP-00)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CAM-QTP-01)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CAM-QTP-02)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CAMH-B3LYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CAMY-B3LYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CAMH-BLYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CAMY-PBEH)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CAP0)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CASE21)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(cQTP25)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(FX175-WPBE)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HAPBE)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HFLYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HJS-B88)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HJS-B97X)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HJS-PBE)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HJS-PBESOL)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HPBEINT)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(HSE06)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LC-BLYP-EA)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LC-BLYPR)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LC-BOP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LC-PBEOP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LC-QTP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LC-WPBE)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LC-WPBE08-WHS)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LC-WPBE-WHS)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LC-WPBEH-WHS)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LC-WPBESOL-WHS)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LCY-BLYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LCY-PBE)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LRC-WPBE)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(LRC-WPBEH)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MB3LYP-RC04)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MCAM-B3LYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MPW1K)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MPW1PBE)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MPW3LYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MPW3PW)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MPWLYP1M)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(OPB3LYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBE0-1/3)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBE0-2X)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBEMOL0)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBEMOLBETA0)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBESOL0)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBEBETA0)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(QTP17)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(RCAM-B3LYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(RELPBE0)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(REVB3LYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SB98-1A)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SB98-1B)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SB98-1C)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SB98-2A)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SB98-2B)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SB98-2C)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(TUNED-CAM-B3LYP)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(WP04)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(N12-SX)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(SOGGA11-X)",
+        "LibXC hybrid GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B0KCIS)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B86B95)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B88B95)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B94HYB)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(B98)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(BB1K)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(BR3P86)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(COACH)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(EDMGGAH)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MPW1B95)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MPW1KCIS)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MPWB1K)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MPWKCIS1K)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PBE1KCIS)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PI-M06-2X)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PI-M06-2X-DL)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PW86B95)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(PWB6K)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(REVTPSSH)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(TPSS1KCIS)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(X1B95)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(XB1K)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(M06-HF)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(M08-HX)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(M08-SO)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(M11)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(MN12-SX)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(CF22D)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(DLDF)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(REVM06)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(REVM11)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(wR2SCAN)",
+        "LibXC hybrid meta-GGA functional",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Methods / Functionals",
+        "LibXC(wB97X-2)",
+        "LibXC double-hybrid functional",
+        min_version=OrcaVersion.V7,
+    ),
     # --- Basis Sets ---
-    ("Basis Sets", "def2-SVP", "Karlsruhe split-valence polarized basis set"),
-    ("Basis Sets", "def2-TZVP", "Karlsruhe triple-zeta valence polarized basis set"),
-    (
+    KeywordEntry("Basis Sets", "def2-SVP", "Karlsruhe split-valence polarized basis set"),
+    KeywordEntry("Basis Sets", "def2-TZVP", "Karlsruhe triple-zeta valence polarized basis set"),
+    KeywordEntry(
         "Basis Sets",
         "def2-TZVPP",
         "Karlsruhe triple-zeta valence double-polarized basis set",
     ),
-    ("Basis Sets", "def2-QZVP", "Karlsruhe quadruple-zeta valence polarized basis set"),
-    (
+    KeywordEntry("Basis Sets", "def2-QZVP", "Karlsruhe quadruple-zeta valence polarized basis set"),
+    KeywordEntry(
         "Basis Sets",
         "def2-QZVPP",
         "Karlsruhe quadruple-zeta valence double-polarized basis set",
     ),
-    (
+    KeywordEntry(
         "Basis Sets",
         "ma-def2-SVP",
         "Minimally augmented def2-SVP for anions/Rydberg states",
     ),
-    (
+    KeywordEntry(
         "Basis Sets",
         "ma-def2-TZVP",
         "Minimally augmented def2-TZVP for anions/polarizabilities",
     ),
-    ("Basis Sets", "cc-pVDZ", "Dunning correlation-consistent double-zeta basis set"),
-    ("Basis Sets", "cc-pVTZ", "Dunning correlation-consistent triple-zeta basis set"),
-    (
+    KeywordEntry("Basis Sets", "cc-pVDZ", "Dunning correlation-consistent double-zeta basis set"),
+    KeywordEntry("Basis Sets", "cc-pVTZ", "Dunning correlation-consistent triple-zeta basis set"),
+    KeywordEntry(
         "Basis Sets",
         "cc-pVQZ",
         "Dunning correlation-consistent quadruple-zeta basis set",
     ),
-    (
+    KeywordEntry(
         "Basis Sets",
         "aug-cc-pVDZ",
         "Augmented Dunning correlation-consistent double-zeta basis",
     ),
-    (
+    KeywordEntry(
         "Basis Sets",
         "aug-cc-pVTZ",
         "Augmented Dunning correlation-consistent triple-zeta basis",
     ),
-    (
+    KeywordEntry(
         "Basis Sets",
         "aug-cc-pVQZ",
         "Augmented Dunning correlation-consistent quadruple-zeta basis",
     ),
-    ("Basis Sets", "6-31G", "Pople split-valence double-zeta basis set"),
-    (
+    KeywordEntry("Basis Sets", "6-31G", "Pople split-valence double-zeta basis set"),
+    KeywordEntry(
         "Basis Sets",
         "6-31G*",
         "Pople double-zeta polarized basis set (same as 6-31G(d))",
     ),
-    ("Basis Sets", "6-311G*", "Pople triple-zeta polarized basis set (6-311G(d))"),
-    (
+    KeywordEntry("Basis Sets", "6-311G*", "Pople triple-zeta polarized basis set (6-311G(d))"),
+    KeywordEntry(
         "Basis Sets",
         "6-311+G*",
         "Pople triple-zeta with diffuse and polarization on heavy atoms",
     ),
-    (
+    KeywordEntry(
         "Basis Sets",
         "6-311++G**",
         "Pople triple-zeta with diffuse and polarization on all atoms",
     ),
-    (
+    KeywordEntry(
         "Basis Sets",
         "pc-1",
         "Jensen polarization-consistent double-zeta basis set for DFT",
     ),
-    (
+    KeywordEntry(
         "Basis Sets",
         "pc-2",
         "Jensen polarization-consistent triple-zeta basis set for DFT",
     ),
-    (
+    KeywordEntry(
         "Basis Sets",
         "aug-pc-1",
         "Augmented Jensen polarization-consistent double-zeta basis",
     ),
-    (
+    KeywordEntry(
         "Basis Sets",
         "aug-pc-2",
         "Augmented Jensen polarization-consistent triple-zeta basis",
     ),
-    ("Basis Sets", "EPR-II", "Barone basis set optimized for EPR hyperfine couplings"),
-    (
+    KeywordEntry("Basis Sets", "EPR-II", "Barone basis set optimized for EPR hyperfine couplings"),
+    KeywordEntry(
         "Basis Sets",
         "EPR-III",
         "Barone triple-zeta basis set for EPR hyperfine couplings",
     ),
-    ("Basis Sets", "IGLO-II", "Kutzelnigg basis set for NMR shielding calculations"),
-    ("Basis Sets", "IGLO-III", "Kutzelnigg triple-zeta basis set for NMR shieldings"),
-    ("Basis Sets", "def2/J", "Coulomb fitting auxiliary basis set for def2 family"),
-    ("Basis Sets", "def2/JK", "Coulomb and exchange fitting auxiliary basis set"),
-    (
+    KeywordEntry("Basis Sets", "IGLO-II", "Kutzelnigg basis set for NMR shielding calculations"),
+    KeywordEntry("Basis Sets", "IGLO-III", "Kutzelnigg triple-zeta basis set for NMR shieldings"),
+    KeywordEntry("Basis Sets", "def2/J", "Coulomb fitting auxiliary basis set for def2 family"),
+    KeywordEntry("Basis Sets", "def2/JK", "Coulomb and exchange fitting auxiliary basis set"),
+    KeywordEntry(
         "Basis Sets",
         "def2-TZVP/C",
         "Correlation fitting auxiliary basis set for def2-TZVP",
     ),
-    ("Basis Sets", "AutoAux", "Automatically generated auxiliary basis set"),
+    KeywordEntry("Basis Sets", "AutoAux", "Automatically generated auxiliary basis set"),
+    KeywordEntry(
+        "Basis Sets",
+        "HGBS",
+        "HGBS basis set family",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "HGBSP",
+        "HGBS basis set family with polarization",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "AHGBS",
+        "Augmented HGBS basis set family",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "AHGBSP",
+        "Augmented HGBS basis set family with polarization",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "vDZP",
+        "Double-zeta polarized basis for wB97X-3c",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "CRENBL",
+        "CRENBL basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "CRENBL-ECP",
+        "CRENBL basis set with ECP",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pcX-1",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pcX-2",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pcX-3",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pcX-4",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "aug-pcX-1",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "aug-pcX-2",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "aug-pcX-3",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "aug-pcX-4",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pcH-1",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pcH-2",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pcH-3",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pcH-4",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "aug-pcH-1",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "aug-pcH-2",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "aug-pcH-3",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "aug-pcH-4",
+        "Jensen polarization-consistent basis set",
+        min_version=OrcaVersion.V6,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pecS-1",
+        "Property-energy consistent basis set (NMR)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pecS-2",
+        "Property-energy consistent basis set (NMR)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "aug-pecS-1",
+        "Property-energy consistent basis set (NMR)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "aug-pecS-2",
+        "Property-energy consistent basis set (NMR)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pecJ-1",
+        "Property-energy consistent basis set (NMR)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "pecJ-2",
+        "Property-energy consistent basis set (NMR)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "SIGMADZ2",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "SIGMATZ2",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "SIGMAQZ2",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "AUG-SIGMADZ2",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "AUG-SIGMATZ2",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "AUG-SIGMAQZ2",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "SIGMADZ0",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "SIGMATZ0",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "SIGMAQZ0",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "AUG-SIGMADZ0",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "AUG-SIGMATZ0",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "AUG-SIGMAQZ0",
+        "SIGMA basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "qavg-vSZPs",
+        "Grimme minimal polarized basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "MP-SVP",
+        "Modified def2-SVP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "DH-SVPD",
+        "Modified def2-SVPD basis set for double hybrids",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-0-SV(P)",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-0-SVP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-0-TZVP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-0-TZVPP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-0-QZVP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-0-QZVPP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-1-SV(P)",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-1-SVP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-1-TZVP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-1-TZVPP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-1-QZVP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-1-QZVPP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-2-SV(P)",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-2-SVP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-2-TZVP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-2-TZVPP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-2-QZVP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Basis Sets",
+        "lcecp-2-QZVPP",
+        "Large-core lanthanide ECP basis set",
+        min_version=OrcaVersion.V7,
+    ),
     # --- Solvation ---
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Water)",
         "CPCM implicit solvent model for water (epsilon=80.4)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Acetonitrile)",
         "CPCM implicit solvent model for acetonitrile (epsilon=37.5)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Methanol)",
         "CPCM implicit solvent model for methanol (epsilon=32.6)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Ethanol)",
         "CPCM implicit solvent model for ethanol (epsilon=24.3)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Chloroform)",
         "CPCM implicit solvent model for chloroform (epsilon=4.8)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Dichloromethane)",
         "CPCM implicit solvent model for DCM (epsilon=8.93)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Toluene)",
         "CPCM implicit solvent model for toluene (epsilon=2.38)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(THF)",
         "CPCM implicit solvent model for tetrahydrofuran (epsilon=7.58)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(DMSO)",
         "CPCM implicit solvent model for dimethyl sulfoxide (epsilon=46.7)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Cyclohexane)",
         "CPCM implicit solvent model for cyclohexane (epsilon=2.02)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Benzene)",
         "CPCM implicit solvent model for benzene (epsilon=2.27)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Acetone)",
         "CPCM implicit solvent model for acetone (epsilon=20.7)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(CCl4)",
         "CPCM implicit solvent model for carbon tetrachloride (epsilon=2.24)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(DMF)",
         "CPCM implicit solvent model for dimethylformamide (epsilon=36.7)",
     ),
-    (
+    KeywordEntry(
         "Solvation",
         "CPCM(Pyridine)",
         "CPCM implicit solvent model for pyridine (epsilon=12.4)",
     ),
-    ("Solvation", "SMD(Water)", "SMD continuum solvation model for water"),
-    (
+    KeywordEntry("Solvation", "SMD(Water)", "SMD continuum solvation model for water"),
+    KeywordEntry(
         "Solvation",
         "SMD(Acetonitrile)",
         "SMD continuum solvation model for acetonitrile",
     ),
-    ("Solvation", "SMD(Methanol)", "SMD continuum solvation model for methanol"),
-    ("Solvation", "SMD(Ethanol)", "SMD continuum solvation model for ethanol"),
-    ("Solvation", "SMD(Chloroform)", "SMD continuum solvation model for chloroform"),
-    (
+    KeywordEntry("Solvation", "SMD(Methanol)", "SMD continuum solvation model for methanol"),
+    KeywordEntry("Solvation", "SMD(Ethanol)", "SMD continuum solvation model for ethanol"),
+    KeywordEntry("Solvation", "SMD(Chloroform)", "SMD continuum solvation model for chloroform"),
+    KeywordEntry(
         "Solvation",
         "SMD(Dichloromethane)",
         "SMD continuum solvation model for dichloromethane",
     ),
-    ("Solvation", "SMD(Toluene)", "SMD continuum solvation model for toluene"),
-    ("Solvation", "SMD(THF)", "SMD continuum solvation model for tetrahydrofuran"),
-    ("Solvation", "SMD(DMSO)", "SMD continuum solvation model for dimethyl sulfoxide"),
-    ("Solvation", "SMD(Cyclohexane)", "SMD continuum solvation model for cyclohexane"),
-    ("Solvation", "SMD(Benzene)", "SMD continuum solvation model for benzene"),
-    ("Solvation", "SMD(Acetone)", "SMD continuum solvation model for acetone"),
-    (
+    KeywordEntry("Solvation", "SMD(Toluene)", "SMD continuum solvation model for toluene"),
+    KeywordEntry("Solvation", "SMD(THF)", "SMD continuum solvation model for tetrahydrofuran"),
+    KeywordEntry("Solvation", "SMD(DMSO)", "SMD continuum solvation model for dimethyl sulfoxide"),
+    KeywordEntry("Solvation", "SMD(Cyclohexane)", "SMD continuum solvation model for cyclohexane"),
+    KeywordEntry("Solvation", "SMD(Benzene)", "SMD continuum solvation model for benzene"),
+    KeywordEntry("Solvation", "SMD(Acetone)", "SMD continuum solvation model for acetone"),
+    KeywordEntry(
         "Solvation",
         "SMD(CCl4)",
         "SMD continuum solvation model for carbon tetrachloride",
     ),
-    ("Solvation", "SMD(DMF)", "SMD continuum solvation model for dimethylformamide"),
-    ("Solvation", "SMD(Pyridine)", "SMD continuum solvation model for pyridine"),
-    (
+    KeywordEntry("Solvation", "SMD(DMF)", "SMD continuum solvation model for dimethylformamide"),
+    KeywordEntry("Solvation", "SMD(Pyridine)", "SMD continuum solvation model for pyridine"),
+    KeywordEntry(
         "Solvation",
         "ALPB(Water)",
         "Analytical linearized Poisson-Boltzmann model for water",
     ),
-    ("Solvation", "CPC(Water)", "Shorthand CPCM water model"),
+    KeywordEntry("Solvation", "CPC(Water)", "Shorthand CPCM water model"),
+    KeywordEntry(
+        "Solvation",
+        "MOIST",
+        "MOIST continuum solvation engine",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "FASTMOIST",
+        "MOIST with fast settings",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "VERYFASTMOIST",
+        "MOIST with very fast settings",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "NOMOIST",
+        "Disable the MOIST solvation engine",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "GSOLV",
+        "Solvation free energy in one run (MOIST)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "IEFPCM",
+        "IEF-PCM continuum model (MOIST)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "SSVPE",
+        "SS(V)PE continuum model (MOIST)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "LPB",
+        "Linearized Poisson-Boltzmann model (MOIST)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "SLIC",
+        "SLIC continuum model (MOIST)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "NONLOCAL",
+        "Nonlocal PCM continuum model (MOIST)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "DPCM",
+        "D-PCM continuum model (MOIST)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "SVDW-DROP",
+        "MOIST scaled van der Waals cavity (default)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "ISODENSITY",
+        "MOIST isodensity cavity",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "CFC-DROP",
+        "MOIST CFC cavity",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "ISWIG",
+        "MOIST ISWIG cavity",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "SVDW-MT",
+        "MOIST marching-tetrahedra cavity (single points)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "CFC-MT",
+        "MOIST CFC marching-tetrahedra cavity (single points)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Solvation",
+        "PV(1GPa)",
+        "Pressure model at 1 GPa (edit the pressure value)",
+        min_version=OrcaVersion.V7,
+    ),
     # --- Dispersion Corrections ---
-    ("Dispersion", "D3BJ", "Grimme DFT-D3 with Becke-Johnson rational damping"),
-    ("Dispersion", "D3Zero", "Grimme DFT-D3 with original zero damping function"),
-    ("Dispersion", "D4", "Grimme DFT-D4 charge-dependent atomic dispersion correction"),
-    ("Dispersion", "D2", "Grimme DFT-D2 empirical dispersion correction"),
-    ("Dispersion", "NL", "Non-local van der Waals correlation (VV10)"),
+    KeywordEntry("Dispersion", "D3BJ", "Grimme DFT-D3 with Becke-Johnson rational damping"),
+    KeywordEntry("Dispersion", "D3Zero", "Grimme DFT-D3 with original zero damping function"),
+    KeywordEntry(
+        "Dispersion",
+        "D4",
+        "Grimme DFT-D4 charge-dependent atomic dispersion correction",
+        min_version=OrcaVersion.V5,
+    ),
+    KeywordEntry("Dispersion", "D2", "Grimme DFT-D2 empirical dispersion correction"),
+    KeywordEntry("Dispersion", "NL", "Non-local van der Waals correlation (VV10)"),
     # --- RI & Integral Acceleration ---
-    (
+    KeywordEntry(
         "RI / Approximations",
         "RIJCOSX",
         "Resolution of identity for Coulomb and COSX for exchange (very fast)",
     ),
-    (
+    KeywordEntry(
         "RI / Approximations",
         "RI",
         "Standard resolution of identity for MP2/Coupled Cluster",
     ),
-    (
+    KeywordEntry(
         "RI / Approximations",
         "RI-SOMF(1X)",
         "Spin-orbit mean-field approximation for spin-orbit coupling",
     ),
-    (
+    KeywordEntry(
         "RI / Approximations",
         "NoRI",
         "Disable all RI approximations (exact 4-center integrals)",
     ),
+    KeywordEntry(
+        "RI / Approximations",
+        "COSX26",
+        "COSX26 seminumerical exchange implementation",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "RI / Approximations",
+        "RI-BUPO/J",
+        "COS-BUPO/J linear-scaling Coulomb approximation",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "RI / Approximations",
+        "RITrafo",
+        "RI-transformed MO integrals",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "RI / Approximations",
+        "RI4IndexMO",
+        "Four-index RI-transformed MO integrals",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "RI / Approximations",
+        "RI3IndexMO",
+        "Three-index RI-transformed MO integrals",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "RI / Approximations",
+        "NoRITrafo",
+        "Disable RI-transformed MO integrals",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "RI / Approximations",
+        "NoRI4IndexMO",
+        "Disable four-index RI-transformed MO integrals",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "RI / Approximations",
+        "NoRI3IndexMO",
+        "Disable three-index RI-transformed MO integrals",
+        min_version=OrcaVersion.V7,
+    ),
     # --- Convergence & Numerical Grids ---
-    (
+    KeywordEntry(
         "Convergence & Grids",
         "TightSCF",
         "Tight energy and density convergence criteria for SCF",
     ),
-    ("Convergence & Grids", "VeryTightSCF", "Very tight SCF convergence criteria"),
-    ("Convergence & Grids", "NormalSCF", "Standard SCF convergence criteria"),
-    ("Convergence & Grids", "LooseSCF", "Loose SCF convergence criteria"),
-    (
+    KeywordEntry("Convergence & Grids", "VeryTightSCF", "Very tight SCF convergence criteria"),
+    KeywordEntry("Convergence & Grids", "NormalSCF", "Standard SCF convergence criteria"),
+    KeywordEntry("Convergence & Grids", "LooseSCF", "Loose SCF convergence criteria"),
+    KeywordEntry(
         "Convergence & Grids",
         "SloppySCF",
         "Sloppy SCF convergence (for rough initial geometries)",
     ),
-    (
+    KeywordEntry(
         "Convergence & Grids",
         "ExtremeSCF",
         "Ultra-tight SCF convergence for benchmarking",
     ),
-    (
+    KeywordEntry(
         "Convergence & Grids",
         "SlowConv",
         "Damping and level shifts for hard-to-converge SCF",
     ),
-    (
+    KeywordEntry(
         "Convergence & Grids",
         "VerySlowConv",
         "Aggressive damping and orbital shifting for problematic SCF",
     ),
-    (
+    KeywordEntry(
         "Convergence & Grids",
         "TRAH",
         "Trust-region augmented Hessian SCF solver from the first iteration",
+        min_version=OrcaVersion.V5,
     ),
-    ("Convergence & Grids", "SOSCF", "Second-order SCF orbital optimization"),
-    ("Convergence & Grids", "KDIIS", "Krylov subspace accelerated DIIS convergence"),
-    ("Convergence & Grids", "defgrid1", "Coarse DFT integration grid"),
-    (
+    KeywordEntry("Convergence & Grids", "SOSCF", "Second-order SCF orbital optimization"),
+    KeywordEntry("Convergence & Grids", "KDIIS", "Krylov subspace accelerated DIIS convergence"),
+    KeywordEntry(
+        "Convergence & Grids",
+        "defgrid1",
+        "Coarse DFT integration grid",
+        min_version=OrcaVersion.V5,
+    ),
+    KeywordEntry(
         "Convergence & Grids",
         "defgrid2",
         "Standard DFT integration grid (default in ORCA)",
+        min_version=OrcaVersion.V5,
     ),
-    (
+    KeywordEntry(
         "Convergence & Grids",
         "defgrid3",
         "Enhanced DFT integration grid (recommended for meta-GGAs)",
+        min_version=OrcaVersion.V5,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "Grid4",
+        "DFT integration grid 4",
+        max_version=OrcaVersion.V4,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "Grid5",
+        "DFT integration grid 5",
+        max_version=OrcaVersion.V4,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "Grid6",
+        "DFT integration grid 6",
+        max_version=OrcaVersion.V4,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "NoFinalGrid",
+        "No final DFT integration grid",
+        max_version=OrcaVersion.V4,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "NoTRAH",
+        "Disable the TRAH second-order SCF converger",
+        min_version=OrcaVersion.V5,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "SmartSCF",
+        "SmartSCF solver preset",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "SmartSCF(DIIS)",
+        "SmartSCF with DIIS",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "SmartSCF(AODIIS)",
+        "SmartSCF with AO-DIIS",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "SmartSCF(MODIIS)",
+        "SmartSCF with MO-DIIS",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "SmartSCF(KDIIS)",
+        "SmartSCF with KDIIS",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "SmartSCF(MO-DIIS)",
+        "SmartSCF with MO-DIIS (alternate spelling)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "SmartSCF(BFGS)",
+        "SmartSCF with BFGS",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "SmartSCF(AH)",
+        "SmartSCF with augmented Hessian",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "SmartSCF(NR)",
+        "SmartSCF with Newton-Raphson",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "SmartSCF(AUTO)",
+        "SmartSCF automatic solver choice (experimental)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "LeanSCFStart",
+        "LeanSCF starting solver preset",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "Lean2AH",
+        "LeanSCF to augmented Hessian switch preset",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Convergence & Grids",
+        "NoSmartSCF",
+        "Disable SmartSCF presets",
+        min_version=OrcaVersion.V7,
     ),
     # --- Relativistic & Core Options ---
-    (
+    KeywordEntry(
         "Relativistic & Core",
         "ZORA",
         "Zeroth-Order Regular Approximation for relativistic effects",
     ),
-    (
+    KeywordEntry(
         "Relativistic & Core",
         "DKH2",
         "Second-order Douglas-Kroll-Hess relativistic Hamiltonian",
     ),
-    (
+    KeywordEntry(
         "Relativistic & Core",
         "DKH",
         "Standard Douglas-Kroll-Hess relativistic treatment",
     ),
-    ("Relativistic & Core", "X2C", "Exact two-component relativistic Hamiltonian"),
-    (
+    KeywordEntry("Relativistic & Core", "X2C", "Exact two-component relativistic Hamiltonian"),
+    KeywordEntry(
         "Relativistic & Core",
         "NormalPNO",
         "Standard Domain-based Local Pair Natural Orbital cutoff (3.3e-7)",
     ),
-    (
+    KeywordEntry(
         "Relativistic & Core",
         "TightPNO",
         "Tight PNO cutoff (1e-7) for high precision DLPNO calculations",
     ),
-    (
+    KeywordEntry(
         "Relativistic & Core",
         "LoosePNO",
         "Loose PNO cutoff (1e-6) for rapid screening DLPNO calculations",
     ),
-    (
+    KeywordEntry(
         "Relativistic & Core",
         "NoFrozenCore",
         "All-electron correlation calculation (no frozen core)",
     ),
-    (
+    KeywordEntry(
         "Relativistic & Core",
         "FrozenCore",
         "Freeze standard chemical core orbitals in post-HF",
     ),
+    KeywordEntry(
+        "Relativistic & Core",
+        "NormalPNO/2026",
+        "Higher-accuracy NormalPNO thresholds (2026)",
+        min_version=OrcaVersion.V7,
+    ),
+    KeywordEntry(
+        "Relativistic & Core",
+        "TightPNO/2026",
+        "Higher-accuracy TightPNO thresholds (2026)",
+        min_version=OrcaVersion.V7,
+    ),
     # --- Population Analysis & Orbitals ---
-    ("Population & Output", "NBO", "Natural Bond Orbital population analysis (! NBO)"),
-    ("Population & Output", "NPA", "Natural Population Analysis charges (! NPA)"),
-    (
+    KeywordEntry("Population & Output", "NBO", "Natural Bond Orbital population analysis (! NBO)"),
+    KeywordEntry("Population & Output", "NPA", "Natural Population Analysis charges (! NPA)"),
+    KeywordEntry(
         "Population & Output",
         "CHELPG",
         "CHelpG atomic charges fitted to electrostatic potential",
     ),
-    (
+    KeywordEntry(
         "Population & Output",
         "Hirshfeld",
         "Hirshfeld atomic population and charge analysis",
     ),
-    ("Population & Output", "Mulliken", "Mulliken population analysis"),
-    ("Population & Output", "Loewdin", "Löwdin orthogonal population analysis"),
-    (
+    KeywordEntry("Population & Output", "Mulliken", "Mulliken population analysis"),
+    KeywordEntry("Population & Output", "Loewdin", "Löwdin orthogonal population analysis"),
+    KeywordEntry(
         "Population & Output",
         "UCO",
         "Unrestricted Corresponding Orbitals for open-shell systems",
     ),
-    (
+    KeywordEntry(
         "Population & Output",
         "UNO",
         "Unrestricted Natural Orbitals for broken-symmetry analysis",
     ),
-    (
+    KeywordEntry(
         "Population & Output",
         "FOD",
         "Fractional Occupancy Density analysis for multireference character",
     ),
-    ("Population & Output", "NormalPrint", "Standard print verbosity"),
-    (
+    KeywordEntry("Population & Output", "NormalPrint", "Standard print verbosity"),
+    KeywordEntry(
         "Population & Output",
         "LargePrint",
         "Verbose output including orbital coefficients and eigenvectors",
     ),
-    ("Population & Output", "MiniPrint", "Minimal output verbosity"),
-    ("Population & Output", "SmallPrint", "Compact output verbosity"),
-    ("Population & Output", "KeepDens", "Keep electron density files on disk"),
-    ("Population & Output", "KeepInts", "Keep two-electron integral files on disk"),
+    KeywordEntry("Population & Output", "MiniPrint", "Minimal output verbosity"),
+    KeywordEntry("Population & Output", "SmallPrint", "Compact output verbosity"),
+    KeywordEntry("Population & Output", "KeepDens", "Keep electron density files on disk"),
+    KeywordEntry("Population & Output", "KeepInts", "Keep two-electron integral files on disk"),
     # --- Advanced Physics & Spectroscopy ---
-    (
+    KeywordEntry(
         "Properties / Advanced",
         "NMR",
         "NMR chemical shielding tensors and spin-spin couplings",
     ),
-    (
+    KeywordEntry(
         "Properties / Advanced",
         "EPR",
         "EPR g-tensor (%eprnmr GTensor true)",
     ),
-    (
+    KeywordEntry(
         "Properties / Advanced",
         "ZFS",
         "Zero-field splitting D-tensor (%eprnmr DTensor ssandso)",
     ),
-    (
+    KeywordEntry(
         "Properties / Advanced",
         "Polarizability",
         "Dipole polarizability (%elprop Polar true)",
     ),
-    (
+    KeywordEntry(
         "Properties / Advanced",
         "Hyperpol",
         "First hyperpolarizability (%elprop Hyperpol true)",
     ),
-    (
+    KeywordEntry(
         "Properties / Advanced",
         "UKS",
         "Unrestricted Kohn-Sham for broken-symmetry singlet states",
     ),
-    (
+    KeywordEntry(
         "Properties / Advanced",
         "MOREAD",
         "Read initial orbitals from a .gbw file (%moinp)",
     ),
-    ("Properties / Advanced", "TD-DFT", "Time-Dependent DFT excited state calculation"),
-    ("Properties / Advanced", "TDA", "Tamm-Dancoff Approximation for excited states"),
-    ("Properties / Advanced", "Singlets", "Calculate singlet excited states"),
-    ("Properties / Advanced", "Triplets", "Calculate triplet excited states"),
+    KeywordEntry("Properties / Advanced", "TD-DFT", "Time-Dependent DFT excited state calculation"),
+    KeywordEntry("Properties / Advanced", "TDA", "Tamm-Dancoff Approximation for excited states"),
+    KeywordEntry("Properties / Advanced", "Singlets", "Calculate singlet excited states"),
+    KeywordEntry("Properties / Advanced", "Triplets", "Calculate triplet excited states"),
 ]
+
+
+_CATALOG_BY_KEYWORD = {entry.keyword.casefold(): entry for entry in ORCA_SEARCH_CATALOG}
+
+
+def keyword_available_in(keyword, version):
+    """Whether *keyword* is accepted by ORCA major *version*.
+
+    Keywords outside the catalog (methods, basis sets, free text) are
+    not version-tagged and count as available everywhere.
+    """
+    entry = _CATALOG_BY_KEYWORD.get(keyword.casefold())
+    return entry is None or entry.available_in(version)
+
+
+_GRID_KEYWORD_RE = re.compile(r"(?:def)?grid[1-7]\Z", re.IGNORECASE)
+
+
+def grid_keywords_for_version(version):
+    """Grid keywords for the builder's Grid combo, from the catalog."""
+    return [
+        entry.keyword
+        for entry in catalog_for_version(ORCA_SEARCH_CATALOG, version)
+        if _GRID_KEYWORD_RE.match(entry.keyword)
+    ]
 
 
 # --- Ghost atom basis handling (issue #1 in moleditpy_nics_placer) ----------

@@ -450,6 +450,8 @@ class TestSetupUiStructural(unittest.TestCase):
         dlg.enforce_slowconv_mutual_exclusion = MagicMock()
         dlg.enforce_opt_mutual_exclusion = MagicMock()
         dlg.on_tab_changed = MagicMock()
+        dlg._apply_orca_version = MagicMock()
+        dlg._selected_orca_version = lambda: 7
         dlg.reject = MagicMock()
         dlg.accept = MagicMock()
         dlg.setLayout = MagicMock()

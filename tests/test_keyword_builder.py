@@ -852,9 +852,10 @@ class TestBlockOnlyProperties(unittest.TestCase):
         self.assertNotIn("Hyperpol", tokens)
 
     def test_raman_asks_for_the_polarizability(self):
+        # Default selector is ORCA 7: !Raman verbatim, no %elprop form.
         tokens, blocks = self._both(job="Frequency Only (Freq)", freq_raman=True)
-        self.assertIn("%elprop\n  Polar true\nend", blocks)
-        self.assertNotIn("Raman", tokens)
+        self.assertIn("Raman", tokens)
+        self.assertNotIn("Polar", blocks)
 
     def test_raman_is_ignored_without_a_frequency_job(self):
         _, blocks = self._both(freq_raman=True)

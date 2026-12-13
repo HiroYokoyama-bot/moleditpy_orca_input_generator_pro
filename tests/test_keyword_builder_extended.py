@@ -1402,7 +1402,7 @@ class TestUpdatePreviewJobTypes(unittest.TestCase):
         dlg.freq_raman = _check(True)
         r = _preview_route(dlg)
         self.assertIn("NumFreq", r)
-        self.assertNotIn("Raman", r)
+        self.assertIn("Raman", r.split())
 
 
 class TestUpdatePreviewMethodOptions(unittest.TestCase):

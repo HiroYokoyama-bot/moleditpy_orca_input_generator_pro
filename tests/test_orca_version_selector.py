@@ -355,7 +355,10 @@ class TestPresetOrcaVersion(_RealDialogTestCase):
         dlg.update_preset_combo()
         dlg.preset_combo.setCurrentText("Legacy")
         self.assertEqual(dlg.builder_dialog.orca_version.currentText(), "ORCA 4")
-        self.assertEqual(dlg._orca_version_pref, 4)
+        # Loading a preset must not overwrite the Global preference.
+        self.assertNotEqual(
+            dlg.presets_data.get("Global", {}).get("orca_version"), 4
+        )
 
     def test_old_preset_without_version_leaves_selector(self):
         dlg = self._make_dialog()
@@ -378,6 +381,18 @@ class TestPresetOrcaVersion(_RealDialogTestCase):
         ):
             dlg.save_preset_dialog()
         self.assertEqual(dlg.presets_data["P4"]["orca_version"], 4)
+
+    def test_non_int_version_rejected(self):
+        dlg = self._make_dialog()
+        dlg.presets_data["Float"] = self._preset(orca_version=4.0)
+        dlg.presets_data["Bool"] = self._preset(orca_version=True)
+        dlg.update_preset_combo()
+        dlg.open_keyword_builder()
+        before = dlg.builder_dialog.orca_version.currentText()
+        dlg.preset_combo.setCurrentText("Float")
+        self.assertEqual(dlg.builder_dialog.orca_version.currentText(), before)
+        dlg.preset_combo.setCurrentText("Bool")
+        self.assertEqual(dlg.builder_dialog.orca_version.currentText(), before)
 
     def test_global_version_round_trip(self):
         dlg = self._make_dialog()
@@ -455,3 +470,111 @@ class TestAuditDataFixes(unittest.TestCase):
         self.assertNotIn("GFN2-xTB", C.ALL_ORCA_METHODS)
         lowered = [m.lower() for m in C.ALL_ORCA_METHODS]
         self.assertEqual(len(lowered), len(set(lowered)))
+
+
+@pytest.mark.skipif(keyword_builder_mod is None, reason="real Qt unavailable")
+class TestAuditImplementationFixes(unittest.TestCase):
+    def _dialog(self, route="! B3LYP def2-SVP Opt", **kw):
+        return keyword_builder_mod.OrcaKeywordBuilderDialog(None, route, **kw)
+
+    def test_grid_reclaimed_on_switch_back_no_duplicate(self):
+        dlg = self._dialog()
+        dlg.orca_version.setCurrentText("ORCA 4")
+        dlg.grid_combo.setCurrentText("Grid6")
+        dlg.orca_version.setCurrentText("ORCA 7")
+        self.assertIn("Grid6", dlg.get_route())
+        dlg.grid_combo.setCurrentText("defgrid2")
+        route = dlg.get_route()
+        self.assertIn("defgrid2", route)
+        self.assertNotIn("Grid6", route)
+
+    def test_grid_switch_back_reclaims_into_combo(self):
+        dlg = self._dialog()
+        dlg.orca_version.setCurrentText("ORCA 4")
+        dlg.grid_combo.setCurrentText("Grid5")
+        dlg.orca_version.setCurrentText("ORCA 7")
+        dlg.orca_version.setCurrentText("ORCA 4")
+        self.assertEqual(dlg.grid_combo.currentText(), "Grid5")
+        self.assertEqual(dlg.get_route().count("Grid5"), 1)
+        dlg.grid_combo.setCurrentText("Default")
+        self.assertNotIn("Grid5", dlg.get_route())
+
+    def test_d4_removable_after_switch_back(self):
+        dlg = self._dialog()
+        dlg.dispersion.setCurrentText("D4")
+        dlg.orca_version.setCurrentText("ORCA 4")
+        self.assertIn("D4", dlg.get_route())
+        dlg.orca_version.setCurrentText("ORCA 7")
+        self.assertEqual(dlg.dispersion.currentText(), "D4")
+        dlg.dispersion.setCurrentText("None")
+        self.assertNotIn("D4", dlg.get_route().split())
+
+    def test_goat_reclaimed_and_pno_gating(self):
+        dlg = self._dialog(route="! DLPNO-CCSD(T) def2-TZVP TightPNO/2026")
+        dlg.orca_version.setCurrentText("ORCA 6")
+        self.assertIn("TightPNO/2026", dlg.get_route())
+        dlg.method_name.setCurrentText("B3LYP")
+        dlg.update_preview()
+        self.assertNotIn("TightPNO/2026", dlg.get_route())
+        dlg.orca_version.setCurrentText("ORCA 7")
+        dlg.job_type.setCurrentText("GOAT (Global Search)")
+        dlg.orca_version.setCurrentText("ORCA 5")
+        self.assertIn("GOAT", dlg.get_route())
+        dlg.orca_version.setCurrentText("ORCA 6")
+        self.assertEqual(dlg.job_type.currentText(), "GOAT (Global Search)")
+        self.assertEqual(dlg.get_route().count("GOAT"), 1)
+
+    def test_raman_verbatim_at_orca7_elprop_below(self):
+        dlg = self._dialog(route="! B3LYP def2-SVP Freq Raman")
+        self.assertIn("Raman", dlg.get_route().split())
+        self.assertNotIn("Polar", dlg.get_route())
+        dlg.orca_version.setCurrentText("ORCA 6")
+        self.assertNotIn("Raman", dlg.get_route().split())
+        self.assertIn("Polar true", dlg.get_route())
+        dlg.orca_version.setCurrentText("ORCA 7")
+        self.assertIn("Raman", dlg.get_route().split())
+
+    def test_raman_search_apply_at_orca7(self):
+        dlg = self._dialog()
+        dlg._apply_search_item("Raman", "Job Types")
+        self.assertIn("Raman", dlg.get_route().split())
+        self.assertNotIn("Polar", dlg.get_route())
+
+    def test_libxc_method_recognized_and_replaced(self):
+        dlg = self._dialog(route="! LibXC(PBE) def2-SVP Opt")
+        self.assertEqual(dlg.method_name.currentText(), "LibXC(PBE)")
+        self.assertEqual(dlg.get_route().count("LibXC(PBE)"), 1)
+        dlg.method_name.setCurrentText("B3LYP")
+        dlg.update_preview()
+        self.assertNotIn("LibXC", dlg.get_route())
+
+    def test_empty_route_clears_stale_state(self):
+        dlg = self._dialog(route="! B3LYP def2-SVP Opt D3BJ")
+        dlg._add_search_keyword("COACH")
+        dlg.update_preview()
+        self.assertIn("COACH", dlg.get_route())
+        dlg.parse_route("")
+        self.assertNotIn("COACH", dlg.get_route())
+        self.assertNotIn("D3BJ", dlg.get_route())
+
+    def test_restore_state_does_not_pollute_extra(self):
+        dlg = self._dialog()
+        dlg.orca_version.setCurrentText("ORCA 4")
+        dlg.grid_combo.setCurrentText("Grid5")
+        dlg.store_state()
+        dlg.orca_version.setCurrentText("ORCA 7")
+        dlg.grid_combo.setCurrentText("defgrid3")
+        dlg.restore_state()
+        self.assertEqual(dlg.orca_version.currentText(), "ORCA 4")
+        self.assertEqual(dlg.grid_combo.currentText(), "Grid5")
+        route = dlg.get_route()
+        self.assertEqual(route.count("Grid5"), 1)
+        self.assertNotIn("defgrid3", route)
+
+    def test_parse_old_version_greyed_selected_consistent(self):
+        dlg = self._dialog(route="! B3LYP def2-SVP GOAT", orca_version=5)
+        self.assertIn("GOAT", dlg.get_route())
+        dlg.orca_version.setCurrentText("ORCA 6")
+        self.assertEqual(dlg.get_route().count("GOAT"), 1)
+        dlg.orca_version.setCurrentText("ORCA 5")
+        self.assertEqual(dlg.get_route().count("GOAT"), 1)

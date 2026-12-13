@@ -135,6 +135,15 @@ _ATOM_TOOLTIP = (
 )
 
 
+def _valid_orca_version(value):
+    """True for an int ORCA major version the selector offers.
+
+    Floats and bools from hand-edited settings are rejected: 7.0
+    would pass an ``in`` check but never match a combo entry.
+    """
+    return type(value) is int and value in [int(v) for v in ORCA_VERSIONS]
+
+
 class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
     INPUT_KIND = "orca"
     """
@@ -1392,10 +1401,14 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
             self.keywords_edit.toPlainText(),
             mol=self.mol,
             main_window=self.parent(),
-            orca_version=getattr(self, "_orca_version_pref", None),
+            orca_version=(
+                getattr(self, "_preset_orca_version", None)
+                or getattr(self, "_orca_version_pref", None)
+            ),
             blocks_text=self.adv_edit.toPlainText(),
             post_blocks_text=self.post_adv_edit.toPlainText(),
         )
+        self._preset_orca_version = None
         self.builder_dialog.orca_version.currentIndexChanged.connect(
             self._on_builder_orca_version_changed
         )
@@ -2175,7 +2188,7 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
                 self.auto_suffix_cb.setChecked(global_cfg["auto_suffix"])
             if hasattr(self, "relay_tag_edit") and "relay_tag" in global_cfg:
                 self.relay_tag_edit.setText(global_cfg["relay_tag"])
-            if global_cfg.get("orca_version") in [int(v) for v in ORCA_VERSIONS]:
+            if _valid_orca_version(global_cfg.get("orca_version")):
                 self._orca_version_pref = global_cfg["orca_version"]
 
         self.update_preset_combo()
@@ -2223,13 +2236,20 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
         self._restore_atom_basis(data.get("atom_basis", data.get("ghost_basis", {})))
         # Presets saved before the version selector have no field; those
         # leave the current/global version alone.
-        if data.get("orca_version") in [int(v) for v in ORCA_VERSIONS]:
-            self._orca_version_pref = data["orca_version"]
+        if _valid_orca_version(data.get("orca_version")):
+            # A preset's version applies to the builder session only;
+            # the Global preference changes solely when the user picks
+            # a version in the selector.
             builder = getattr(self, "builder_dialog", None)
             if builder is not None:
+                builder.orca_version.blockSignals(True)
                 builder.orca_version.setCurrentText(
                     f"ORCA {data['orca_version']}"
                 )
+                builder.orca_version.blockSignals(False)
+                builder._apply_orca_version()
+            else:
+                self._preset_orca_version = data["orca_version"]
         self._update_second_job_ui()
 
         self.update_preview()

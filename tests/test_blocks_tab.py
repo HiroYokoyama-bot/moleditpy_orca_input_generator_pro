@@ -231,6 +231,7 @@ class TestSearchBlocks(unittest.TestCase):
         return [
             (dlg.search_table.item(r, 0).text(), dlg.search_table.item(r, 1).text())
             for r in range(dlg.search_table.rowCount())
+            if not dlg.search_table.isRowHidden(r)
         ]
 
     def test_search_finds_block_by_name_and_description(self):

@@ -1,10 +1,15 @@
-"""Reading ORCA ``%`` blocks the way ORCA does.
+"""ORCA ``%`` blocks: reading them, and the insertable templates.
 
-Shared by the main dialog's block consolidation and the keyword builder's
-round-trip check, so both agree on where a block starts and ends.
+The parsing helpers are shared by the main dialog's block consolidation
+and the keyword builder's round-trip check, so both agree on where a
+block starts and ends. BLOCK_TEMPLATES is the declarative catalog the
+builder's Blocks tab offers.
 """
 
 import re
+from typing import NamedTuple, Optional
+
+from .constants import OrcaVersion, version_range_label
 
 # %-directives that take one argument on their own line and have no "end".
 SINGLE_LINE_DIRECTIVES = {"moinp", "maxcore", "base", "pointcharges", "id"}
@@ -185,3 +190,62 @@ def iter_blocks(text):
 def unit_key(unit):
     """Whitespace- and case-insensitive identity of a block unit."""
     return re.sub(r"\s+", "", "\n".join(unit)).lower()
+
+
+class BlockTemplate(NamedTuple):
+    """One %-block template offered by the builder's Blocks tab.
+
+    target is where the template lands: "pre" (before the coordinates)
+    or "post" (after them). min_version/max_version bound the ORCA
+    major versions that accept it; None means unbounded, as in
+    constants.KeywordEntry.
+    """
+
+    name: str
+    description: str
+    text: str
+    target: str = "pre"
+    min_version: Optional[OrcaVersion] = None
+    max_version: Optional[OrcaVersion] = None
+
+    def available_in(self, version):
+        if self.min_version is not None and version < self.min_version:
+            return False
+        if self.max_version is not None and version > self.max_version:
+            return False
+        return True
+
+    def version_label(self):
+        return version_range_label(self.min_version, self.max_version)
+
+
+# The template texts are the ones the main dialog used to insert;
+# only documented version differences are tagged.
+BLOCK_TEMPLATES = (
+    BlockTemplate('%output (Basis/MOs)', 'Print basis set and molecular orbitals', '%output\n  Print[P_Basis] 2   # print basis set info\n  Print[P_Mos]   1   # print MO coefficients\n  # Print[P_Overlap] 1\nend\n'),
+    BlockTemplate('%eprnmr (NMR/J-coupling)', 'NMR shifts, spin-spin couplings, EPR tensors', '%eprnmr\n  NUCLEI = ALL H  {SHIFT, SSALL}   # NMR shifts + all SS couplings for H\n  # NUCLEI = ALL C {SHIFT}          # 13C shifts\n  # NUCLEI = ALL   {SHIFT}          # all nuclei\n  # Ori    = CenterOfMass\n  # gtensor true                    # EPR g-tensor\n  # HFC    true                     # hyperfine couplings\nend\n', target='post'),
+    BlockTemplate('%scf ... end', 'SCF cycles, convergence, guess, DIIS/SOSCF', '%scf\n  MaxIter      125          # max SCF cycles\n  # Convergence Tight       # threshold preset (Sloppy/Loose/Normal/Strong/Tight/VeryTight/Extreme)\n  # Guess       PModel      # initial guess (PModel/Hueckel/HCore/MORead)\n  # DIIS        true\n  # SOSCF       true        # second-order SCF (helps open-shell)\nend\n'),
+    BlockTemplate('%geom ... end', 'Geometry optimization steps and Hessian recalculation', '%geom\n  MaxIter      256          # max geometry steps (default 50)\n  Calc_Hess    true         # compute exact Hessian at start\n  Recalc_Hess  5            # recalculate every N steps\n  # Trust       0.3         # initial trust radius (Å)\n  # Coordsys    Internal    # Internal / Cartesian / Delocalized\nend\n'),
+    BlockTemplate('%elprop ... end', 'Dipole, quadrupole and polarizability', '%elprop\n  Dipole      true   # electric dipole moment\n  Quadrupole  true   # electric quadrupole\n  # Polarizability true\nend\n'),
+    BlockTemplate('%plots ... end', 'Cube files for orbitals and electron density', '%plots\n  Format      Gaussian_Cube   # Gaussian_Cube / MOPlot\n  # MO("homo.cube", 0, 0, 1, homo, 80, 80, 80)     # plot HOMO\n  # MO("lumo.cube", 0, 0, 1, lumo, 80, 80, 80)     # plot LUMO\n  # ElDens("density.cube", 0, 0, 1, 80, 80, 80)    # electron density\nend\n'),
+    BlockTemplate('%tddft ... end', 'TD-DFT roots, TDA, target root', '%tddft\n  NRoots    10       # number of excited states to compute\n  MaxDim    50       # Davidson subspace size (≥5×NRoots)\n  TDA       true     # Tamm-Dancoff Approximation\n  IRoot     1        # state of interest for gradient/relaxation\n  Triplets  false    # include triplet states\n  DoQuad    true     # quadrupole transition intensities\nend\n'),
+    BlockTemplate('%cis ... end', 'CIS excited states', '%cis\n  NRoots    10       # number of CIS excited states\n  MaxDim    50       # Davidson subspace size\n  # MaxCore  2000\nend\n'),
+    BlockTemplate('%rocis ... end', 'ROCIS excited states (XAS/XES)', '%rocis\n  NRoots    10       # number of excited states\n  MaxDim    50       # Davidson subspace size\n  DoQuad    true     # quadrupole intensities (for XAS/XES)\n  # DoCD    true     # circular dichroism\n  # DoCIS   true     # include CIS correction\nend\n'),
+    BlockTemplate('%mrci ... end', 'MRCI/ACPF/AQCC/CEPA reference space', '%mrci\n  CIType    MRCI          # MRCI / ACPF / AQCC / CEPA\n  newblock  1  *          # spin multiplicity block\n    refs cas(2,2) end     # reference space: (N_el, N_orb)\n    nroots  5\n  end\nend\n'),
+    BlockTemplate('%casscf ... end', 'CASSCF active space and roots', '%casscf\n  Nel    2       # number of active electrons\n  Norb   2       # number of active orbitals\n  Mult   1       # spin multiplicity (1=singlet, 2=doublet, 3=triplet)\n  nroots 5       # number of roots per multiplicity\n  # Weights = 1,1,1,1,1   # state-average weights\nend\n'),
+    BlockTemplate('%mdci ... end', 'DLPNO thresholds (TCutPNO/TCutPairs/TCutMKN)', '%mdci\n  TCutPNO   1e-7   # TightPNO: 1e-7, NormalPNO: 3.3e-7, LoosePNO: 1e-6\n  TCutPairs 1e-5   # TightPNO: 1e-5, NormalPNO: 1e-4,  LoosePNO: 1e-3\n  TCutMKN   1e-4   # TightPNO: 1e-4, NormalPNO: 1e-3,  LoosePNO: 1e-3\nend\n'),
+    BlockTemplate('%neb ... end', 'NEB product geometry and images', '%neb\n  Product        "product.xyz"   # REQUIRED: xyz file of product geometry\n  NImages        8               # images between endpoints (6–12 typical)\n  # SpringConst  0.01            # spring constant in Eh/Bohr²\n  # Opt_Method   LBFGS           # LBFGS / VPO / FIRE\n  # Interpolation IDPP           # IDPP / linear / XTB0 / XTB1 / XTB2\n  # MaxIter      500             # max NEB cycles\n  # Free_End     false           # relax product endpoint\n  # PrintLevel   1               # 0–4 verbosity\nend\n'),
+    BlockTemplate('%md ... end', 'Molecular dynamics timestep and thermostat', '%md\n  Timestep    0.5_fs   # integration step\n  Initvel     300_K    # Maxwell-Boltzmann velocities\n  Thermostat  NHC 300_K Timecon 10.0_fs\n  Run         2000     # 1000 fs\nend\n'),
+    BlockTemplate('%docker ... end', 'Host-guest docking (GFN-xTB/FF)', '%docker\n  Guest "guest.xyz"          # guest structure file (charge/mult on comment line)\n  # DockLevel Normal          # Screening / Quick / Normal / Complete\n  # NRepeatGuest 1            # dock the guest this many times\n  # FixHost   true            # freeze the host geometry\nend\n', target='pre', min_version=OrcaVersion.V6),
+    BlockTemplate('%solvator ... end', 'Explicit solvent placement (needs ALPB(solvent))', '%solvator\n  NSolv       3               # number of explicit solvent molecules\n  # ClusterMode Docking       # Docking (default) / Stochastic\n  # FixSolute false           # solute is frozen by default\n  # SolventFile "solvent.xyz" # custom solvent instead of ALPB library\nend\n', target='pre', min_version=OrcaVersion.V6),
+    BlockTemplate('%compound ... EndRun', 'Multi-step job (replaces $new_job)', '# Multi-step job (ORCA 6 %Compound replaces deprecated $new_job)\n%Compound\nNew_Step                              # --- Step 1: Geometry opt ---\n  ! B3LYP def2-SVP Opt TightSCF\n  * xyzfile 0 1 start.xyz\nStep_End\nRead_Geom(1);                         # geometry from step 1\n\nNew_Step                              # --- Step 2: Single-point ---\n  ! DLPNO-CCSD(T) def2-TZVP TightSCF\nStep_End\nEnd\n', target='pre', min_version=OrcaVersion.V6),
+    BlockTemplate('%basis ... end', 'Global and per-element basis overrides', '%basis\n  Basis      "def2-TZVP"               # global basis override\n  # AuxBasis "def2/J"                  # global auxiliary basis\n  # NewGTO  26 "def2-TZVP" end         # element-specific (Fe here)\n  # NewAuxGTO 26 "def2/J" end\nend\n'),
+    BlockTemplate('%cpcm ... end', 'Continuum dielectric and refractive index', '%cpcm\n  Epsilon    80.4    # dielectric constant (80.4 = water, 37.5 = DMSO, 8.93 = DCM)\n  Refrac     1.33    # refractive index  (1.33 = water)\n  # SurfType Gaussian\nend\n'),
+    BlockTemplate('%rel ... end', 'Relativistic Hamiltonian (DKH/ZORA)', '%rel\n  method DKH          # DKH / ZORA / ZORA-4\n  order  2            # 2 = DKH2 (standard)\n  # UseSOCS true      # spin-orbit for ZORA/DKH geometry opt\nend\n'),
+    BlockTemplate('%mp2 ... end', 'MP2 RI approximation and density', '%mp2\n  RI          true      # RI approximation (faster, needs aux basis)\n  Density     relaxed   # relaxed / unrelaxed electron density\n  # RI_MP2_ALG 0        # 0=conventional, 1=semi-direct\nend\n'),
+    BlockTemplate('DFT Grid (DefGrid2)', 'Integration grid preset keyword line', '! DefGrid2\n# Global integration grid preset, including COSX GridX.\n# Use DefGrid3 for a finer preset; no %dft block is needed.\n', target='pre', min_version=OrcaVersion.V5),
+    BlockTemplate('%frag (BSSE/Counterpoise)', 'Fragment definition and ghost fragments', '# Counterpoise (BSSE) correction — ORCA 6 fragment approach\n# Define fragments; run 3 jobs: dimer, ghost-frag-2, ghost-frag-1\n%frag\n  Definition\n    1 {0 1 2} end         # edit atom indices for fragment 1\n    2 {3 4 5} end         # edit atom indices for fragment 2\n  end\nend\n\n# For monomer A calculation (fragment 2 as ghost basis only):\n%geom\n  GhostFrags {2} end      # fragment 2 atoms become ghost atoms\n  # ORCA 7: GhostFrags moved into the %frag block\nend\n', target='post'),
+    BlockTemplate('%freq ... end', 'Thermochemistry temperature/pressure, VCD/ROA', '%freq\n  Temp        298.15   # K   — temperature for thermochemistry\n  Pressure    1.0      # atm — pressure for thermochemistry\n  # AnFreq    true     # analytical frequencies (if available)\n  # doVCD     true     # vibrational circular dichroism (needs AnFreq)\n  # doROA     true     # Raman optical activity (needs AnFreq)\n  # dx        0.005    # displacement step for NumFreq (Bohr)\n  # Central   true     # central differences (more accurate NumFreq)\nend\n'),
+    BlockTemplate('%loc ... end', 'Orbital localization method', '%loc\n  LocMet  PipekMezey   # PipekMezey / FB (Foster-Boys) / IAOIBO / NEWBOYS\n  OCC     true         # localise occupied orbitals\n  # VIRT   true        # localise virtual orbitals\nend\n'),
+    BlockTemplate('%esd ... end', 'Excited-state dynamics spectra (ABS/FLUOR)', '%esd\n  ESDFLAG    ABS              # ABS (absorption) or FLUOR (fluorescence)\n  GSHESSIAN  "gs.hess"        # ground-state Hessian file\n  ESHESSIAN  "es.hess"        # excited-state Hessian file\n  HESSFLAG   VG               # VG (Vertical Gradient) or AHAS / AH\n  DOHT       true             # Herzberg-Teller correction\n  # STATES   0,1             # ground→excited transition to plot\nend\n'),
+)

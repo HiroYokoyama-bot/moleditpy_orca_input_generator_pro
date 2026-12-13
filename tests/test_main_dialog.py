@@ -609,40 +609,20 @@ class TestNewJobBoundary(unittest.TestCase):
 
 
 # ---------------------------------------------------------------------------
-# Tests: insert_block_template — %mrci correct ORCA syntax
+# Tests: block templates — %mrci correct ORCA syntax
 # ---------------------------------------------------------------------------
 
 
 def _insert_template(block_label):
-    """Call insert_block_template unbound, return text inserted into adv_edit."""
-    inserted = []
+    """Template text for *block_label* from the Blocks-tab catalog."""
+    from orca_input_generator_pro.orca_blocks import BLOCK_TEMPLATES
 
-    dlg = types.SimpleNamespace()
-    dlg.block_combo = MagicMock()
-    dlg.block_combo.currentText.return_value = block_label
-
-    # Force isinstance(text_edit, QTextEdit) to pass against whichever
-    # QTextEdit main_dialog was actually loaded with (real or stubbed) --
-    # reassigning __class__ on an already-built, spec-less MagicMock keeps
-    # arbitrary attribute mocking (unlike MagicMock(spec=...), which would
-    # restrict attributes to the spec class's own members). Never mutate the
-    # global PySide6.QtWidgets.QTextEdit class itself, which would corrupt
-    # every other test module collected afterwards in the same session.
-    text_edit = MagicMock()
-    if not isinstance(text_edit, _main_mod.QTextEdit):
-        text_edit.__class__ = _main_mod.QTextEdit
-    cursor = MagicMock()
-    cursor.insertText.side_effect = lambda t: inserted.append(t)
-    text_edit.textCursor.return_value = cursor
-
-    dlg.post_adv_edit = text_edit
-    dlg.coord_format_combo = MagicMock()
-    dlg.keywords_edit = MagicMock()
-    dlg.adv_tabs = MagicMock()
-    dlg.adv_tabs.currentWidget.return_value = text_edit
-
-    OrcaSetupDialogPro.insert_block_template(dlg)
-    return "".join(inserted)
+    if block_label == "%dft ... end":
+        block_label = "DFT Grid (DefGrid2)"
+    for template in BLOCK_TEMPLATES:
+        if template.name == block_label:
+            return template.text
+    raise AssertionError(f"no block template named {block_label!r}")
 
 
 # ---------------------------------------------------------------------------
@@ -797,66 +777,6 @@ class TestInsertBlockTemplateNeb(unittest.TestCase):
 
     def test_neb_block_closed(self):
         self.assertTrue(self._t().strip().endswith("end"))
-
-
-# ---------------------------------------------------------------------------
-# Tests: _auto_insert_blocks_for_route
-# ---------------------------------------------------------------------------
-
-
-def _auto_dlg(adv_content="", post_adv_content=""):
-    dlg = types.SimpleNamespace()
-    adv = MagicMock()
-    adv.toPlainText.return_value = adv_content
-    dlg.adv_edit = adv
-    post_adv = MagicMock()
-    post_adv.toPlainText.return_value = post_adv_content
-    dlg.post_adv_edit = post_adv
-    return dlg
-
-
-class TestAutoInsertBlocksForRoute(unittest.TestCase):
-    def test_neb_ci_inserts_neb_block(self):
-        dlg = _auto_dlg()
-        OrcaSetupDialogPro._auto_insert_blocks_for_route(dlg, "! B3LYP def2-SVP NEB-CI")
-        dlg.adv_edit.setPlainText.assert_called_once()
-        inserted = dlg.adv_edit.setPlainText.call_args[0][0]
-        self.assertIn("%neb", inserted)
-        self.assertIn("Product", inserted)
-
-    def test_neb_ts_inserts_neb_block(self):
-        dlg = _auto_dlg()
-        OrcaSetupDialogPro._auto_insert_blocks_for_route(dlg, "! B3LYP def2-SVP NEB-TS")
-        inserted = dlg.adv_edit.setPlainText.call_args[0][0]
-        self.assertIn("%neb", inserted)
-
-    def test_md_inserts_md_block(self):
-        dlg = _auto_dlg()
-        OrcaSetupDialogPro._auto_insert_blocks_for_route(dlg, "! B3LYP def2-SVP MD")
-        dlg.adv_edit.setPlainText.assert_called_once()
-        inserted = dlg.adv_edit.setPlainText.call_args[0][0]
-        self.assertIn("%md", inserted)
-        self.assertIn("Timestep", inserted)
-
-    def test_existing_neb_not_duplicated(self):
-        dlg = _auto_dlg(adv_content="%neb\n  Product x.xyz\nend\n")
-        OrcaSetupDialogPro._auto_insert_blocks_for_route(dlg, "! B3LYP def2-SVP NEB-CI")
-        dlg.adv_edit.setPlainText.assert_not_called()
-
-    def test_existing_md_not_duplicated(self):
-        dlg = _auto_dlg(adv_content="%md\n  TimeStep 0.5\nend\n")
-        OrcaSetupDialogPro._auto_insert_blocks_for_route(dlg, "! B3LYP def2-SVP MD")
-        dlg.adv_edit.setPlainText.assert_not_called()
-
-    def test_opt_route_no_insert(self):
-        dlg = _auto_dlg()
-        OrcaSetupDialogPro._auto_insert_blocks_for_route(dlg, "! B3LYP def2-SVP Opt")
-        dlg.adv_edit.setPlainText.assert_not_called()
-
-    def test_neb_in_post_adv_not_duplicated(self):
-        dlg = _auto_dlg(post_adv_content="%neb\n  Product x.xyz\nend\n")
-        OrcaSetupDialogPro._auto_insert_blocks_for_route(dlg, "! B3LYP def2-SVP NEB-CI")
-        dlg.adv_edit.setPlainText.assert_not_called()
 
 
 class TestInsertBlockTemplateMp2(unittest.TestCase):

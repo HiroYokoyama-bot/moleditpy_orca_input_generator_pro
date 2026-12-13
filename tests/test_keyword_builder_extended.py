@@ -90,6 +90,7 @@ def _install_stubs():
     qt_core.QTimer = MagicMock
 
     qt_gui.QFont = MagicMock
+    qt_gui.QFontDatabase = MagicMock()
     qt_gui.QPalette = MagicMock
     qt_gui.QColor = MagicMock
     qt_gui.QSyntaxHighlighter = type(
@@ -441,6 +442,11 @@ class TestSetupUiStructural(unittest.TestCase):
             OrcaKeywordBuilderDialog.setup_constraints_tab(dlg)
         )
         dlg.setup_props_tab = lambda: OrcaKeywordBuilderDialog.setup_props_tab(dlg)
+        dlg.setup_blocks_tab = lambda: OrcaKeywordBuilderDialog.setup_blocks_tab(dlg)
+        dlg._on_block_row_clicked = MagicMock()
+        dlg._insert_block_template = MagicMock()
+        dlg._refresh_block_templates = MagicMock()
+        dlg._auto_insert_blocks_for_job_type = MagicMock()
         dlg.connect_signals = lambda: OrcaKeywordBuilderDialog.connect_signals(dlg)
         dlg.add_constraint = MagicMock()
         dlg.remove_constraint = MagicMock()

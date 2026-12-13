@@ -35,7 +35,7 @@ Repo: [https://github.com/HiroYokoyama/moleditpy_orca_input_generator_pro](https
 ## Keyword Builder
 
 The Keyword Builder dialog assembles the `!` keyword line (and the blocks
-that belong with it) from seven tabs. Above the tabs sits the **ORCA
+that belong with it) from eight tabs. Above the tabs sits the **ORCA
 version selector** (ORCA 7 / 6 / 5 / 4, default 7): keywords only some
 versions accept are greyed and labelled with their valid range in the
 Search tab (e.g. `Grid5` ORCA 4 only, `DEFGRID3` from ORCA 5, `GOAT`
@@ -53,6 +53,7 @@ between sessions and stored with each preset.
 | TD-DFT | <img src="img/tab-td-dft.png" width="320"> | Excited-state roots, triplet states, TDA, target root (IRoot) |
 | Constraints/Scan | <img src="img/tab-constraints-scan.png" width="320"> | Distance/angle/dihedral constraints and coordinate scans, picked in the 3D viewer |
 | Advanced | <img src="img/tab-advanced.png" width="320"> | RIJCOSX, integration grid, relativistic Hamiltonian, PNO preset, population analysis, properties, print level, frozen core, broken symmetry, initial guess / MOREAD |
+| Blocks | <img src="img/tab-blocks.png" width="320"> | %-block templates (%scf, %geom, %tddft, %docker, …) appended into editable Pre-Coord / Post-Coord text boxes, synced with the main dialog; templates greyed by ORCA version and also searchable from the Search tab |
 | Search | <img src="img/tab-search.png" width="320"> | Full keyword catalog (methods, basis sets, job types, …) with text/category filtering; Apply writes the keyword into the matching control or the route |
 
 ---

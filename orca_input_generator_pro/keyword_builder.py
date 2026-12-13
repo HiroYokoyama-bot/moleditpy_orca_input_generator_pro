@@ -153,7 +153,7 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
 
     def __init__(
         self, parent=None, current_route="", mol=None, main_window=None,
-        orca_version=None,
+        orca_version=None, blocks_text="", post_blocks_text="",
     ):
         QDialog.__init__(self, parent)
         Dialog3DPickingMixin.__init__(self)
@@ -173,7 +173,14 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
         self._route_passthrough = []
         self._route_passthrough_blocks = []
         self.constraints = []  # List of (type, indices, value, start, end, steps, is_scan)
+        # Names of block templates inserted during this session; the
+        # main dialog reacts to %compound on accept.
+        self.inserted_block_templates = []
+        # Job types whose required block was already on offer; see
+        # _auto_insert_blocks_for_job_type.
+        self._auto_insert_seen_triggers = set()
         self.setup_ui()
+        self.set_blocks_texts(blocks_text, post_blocks_text)
         if orca_version is not None:
             # Before parse_route, so its grid matching sees this
             # version's Grid combo items.
@@ -235,7 +242,12 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
         self.setup_props_tab()
         self.tabs.addTab(self.tab_props, "Advanced")
 
-        # --- Tab 7: Search ---
+        # --- Tab 7: Blocks ---
+        self.tab_blocks = QWidget()
+        self.setup_blocks_tab()
+        self.tabs.addTab(self.tab_blocks, "Blocks")
+
+        # --- Tab 8: Search ---
         self.tab_search = QWidget()
         if hasattr(self, "setup_search_tab"):
             self.setup_search_tab()
@@ -342,6 +354,11 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
             elif isinstance(widget, QSpinBox):
                 self._saved_state[name] = widget.value()
         self._saved_constraints = self._capture_constraints()
+        if hasattr(self, "blocks_edit"):
+            self._saved_blocks = (self.get_blocks(), self.get_post_blocks())
+            self._saved_inserted_templates = list(
+                self.inserted_block_templates
+            )
 
     def restore_state(self):
         if getattr(self, "_saved_state", None) is None:
@@ -359,6 +376,11 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
                 widget.setValue(val)
         if getattr(self, "_saved_constraints", None) is not None:
             self._restore_constraints(self._saved_constraints)
+        if getattr(self, "_saved_blocks", None) is not None:
+            self.set_blocks_texts(*self._saved_blocks)
+            self.inserted_block_templates = list(
+                getattr(self, "_saved_inserted_templates", [])
+            )
         self.ui_ready = True
         self.update_preview()
 
@@ -425,6 +447,8 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
 
         if hasattr(self, "search_table"):
             self._filter_search_table()
+        if hasattr(self, "block_table"):
+            self._refresh_block_templates()
         if getattr(self, "ui_ready", False):
             self.update_preview()
 
@@ -925,6 +949,9 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
         layout.addWidget(QLabel("Job Task:"))
         layout.addWidget(self.job_type)
         self.job_type.currentIndexChanged.connect(self.update_ui_state)
+        self.job_type.currentIndexChanged.connect(
+            self._auto_insert_blocks_for_job_type
+        )
 
         # NEB sub-panel (visible only when NEB job is selected)
         self.neb_group = QGroupBox("NEB Variant")
@@ -2439,6 +2466,8 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
                     self.job_type.setCurrentText("Scan (Relaxed Surface)")
                     break
 
+        if hasattr(self, "_current_block_triggers"):
+            self._auto_insert_seen_triggers = self._current_block_triggers()
         self.ui_ready = True
         self.update_ui_state()
         self.update_preview()
@@ -2502,6 +2531,179 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
                 self.job_type.setCurrentText(scan_text)
                 self.job_type.blockSignals(False)
 
+    def setup_blocks_tab(self):
+        layout = QVBoxLayout()
+
+        hint = QLabel(
+            "Insert a %-block template into the Pre-Coord or Post-Coord "
+            "text below. Templates the selected ORCA version does not "
+            "accept are greyed and labelled with their valid range."
+        )
+        hint.setWordWrap(True)
+        layout.addWidget(hint)
+
+        self.block_table = QTableWidget(0, 3)
+        self.block_table.setHorizontalHeaderLabels(
+            ["Template", "Description", "Action"]
+        )
+        self.block_table.setSelectionBehavior(
+            QTableWidget.SelectionBehavior.SelectRows
+        )
+        self.block_table.setEditTriggers(QTableWidget.EditTrigger.NoEditTriggers)
+        self.block_table.verticalHeader().setVisible(False)
+        self.block_table.cellClicked.connect(self._on_block_row_clicked)
+        self.block_table.cellDoubleClicked.connect(
+            lambda row, _col: self._insert_block_template(row)
+        )
+        layout.addWidget(self.block_table, 1)
+
+        target_row = QHBoxLayout()
+        target_row.addWidget(QLabel("Insert into:"))
+        self.block_target_combo = QComboBox()
+        self.block_target_combo.addItems(["Pre-Coord", "Post-Coord"])
+        target_row.addWidget(self.block_target_combo)
+        target_row.addStretch()
+        layout.addLayout(target_row)
+
+        # The block texts themselves, edited here and handed back to
+        # the main dialog on Apply; Cancel leaves them unchanged there.
+        self.block_text_tabs = QTabWidget()
+        self.blocks_edit = QTextEdit()
+        self.blocks_edit.setPlaceholderText(
+            "%-blocks placed before the coordinates, e.g. %scf ... end"
+        )
+        self.post_blocks_edit = QTextEdit()
+        self.post_blocks_edit.setPlaceholderText(
+            "%-blocks placed after the coordinates, e.g. %eprnmr ... end"
+        )
+        for edit in (self.blocks_edit, self.post_blocks_edit):
+            edit.setAcceptRichText(False)
+        self.block_text_tabs.addTab(self.blocks_edit, "Pre-Coord")
+        self.block_text_tabs.addTab(self.post_blocks_edit, "Post-Coord")
+        layout.addWidget(self.block_text_tabs, 1)
+
+        self.tab_blocks.setLayout(layout)
+        self._refresh_block_templates()
+
+    def _refresh_block_templates(self):
+        """Rebuild the template table, greying version-invalid rows."""
+        version = self._selected_orca_version()
+        templates = orca_blocks.BLOCK_TEMPLATES
+        self.block_table.setRowCount(len(templates))
+        for row, template in enumerate(templates):
+            valid = template.available_in(version)
+            desc = template.description
+            if not valid:
+                desc = f"{desc} [{template.version_label()}]"
+            item_name = QTableWidgetItem(template.name)
+            item_desc = QTableWidgetItem(desc)
+            if not valid:
+                for item in (item_name, item_desc):
+                    item.setForeground(Qt.GlobalColor.gray)
+                    item.setToolTip(
+                        f"Not accepted by ORCA {int(version)} "
+                        f"({template.version_label()})"
+                    )
+            btn_insert = QPushButton("Insert")
+            btn_insert.setMaximumWidth(70)
+            btn_insert.clicked.connect(
+                lambda _checked=False, r=row: self._insert_block_template(r)
+            )
+            self.block_table.setItem(row, 0, item_name)
+            self.block_table.setItem(row, 1, item_desc)
+            self.block_table.setCellWidget(row, 2, btn_insert)
+        self.block_table.resizeColumnsToContents()
+        self.block_table.horizontalHeader().setSectionResizeMode(
+            1, self.block_table.horizontalHeader().ResizeMode.Stretch
+        )
+
+    def _on_block_row_clicked(self, row, _column):
+        # Default the insert target to where this template belongs;
+        # the user can still override it before pressing Insert.
+        template = orca_blocks.BLOCK_TEMPLATES[row]
+        self.block_target_combo.setCurrentText(
+            "Post-Coord" if template.target == "post" else "Pre-Coord"
+        )
+
+    def _append_block_template(self, template, edit):
+        """Append *template* to *edit*; edited text is never rewritten.
+
+        Returns the cursor position where the template starts.
+        """
+        existing = edit.toPlainText()
+        cursor = edit.textCursor()
+        cursor.movePosition(cursor.MoveOperation.End)
+        if existing and not existing.endswith("\n"):
+            cursor.insertText("\n")
+        start = cursor.position()
+        cursor.insertText(template.text)
+        cursor.setPosition(start)
+        edit.setTextCursor(cursor)
+        if template.name not in self.inserted_block_templates:
+            self.inserted_block_templates.append(template.name)
+        return start
+
+    def _insert_block_template(self, row):
+        template = orca_blocks.BLOCK_TEMPLATES[row]
+        if self.block_target_combo.currentText() == "Post-Coord":
+            edit = self.post_blocks_edit
+        else:
+            edit = self.blocks_edit
+        self.block_text_tabs.setCurrentWidget(edit)
+        self._append_block_template(template, edit)
+        edit.setFocus()
+
+    def _current_block_triggers(self):
+        job_txt = self.job_type.currentText()
+        triggers = set()
+        if "NEB" in job_txt:
+            triggers.add("neb")
+        if "Molecular Dynamics" in job_txt:
+            triggers.add("md")
+        return triggers
+
+    def _auto_insert_blocks_for_job_type(self, *_signal_args):
+        """Append the required block when NEB/MD is newly chosen.
+
+        The block lands in the Blocks tab Pre-Coord box, visible and
+        editable, and reaches the main dialog through the normal
+        accept sync. It is appended only when absent from both boxes
+        and the job type was not already selected, so an edited block
+        is never duplicated or rewritten and deleting it sticks until
+        the job type is chosen again. Version greying does not block
+        it: the route already asks for that job type.
+        """
+        if not getattr(self, "ui_ready", False):
+            return
+        triggers = self._current_block_triggers()
+        seen = getattr(self, "_auto_insert_seen_triggers", set())
+        combined = (self.get_blocks() + "\n" + self.get_post_blocks()).lower()
+        for trigger, template_name in (
+            ("neb", "%neb ... end"),
+            ("md", "%md ... end"),
+        ):
+            if trigger in triggers - seen and f"%{trigger}" not in combined:
+                template = next(
+                    t
+                    for t in orca_blocks.BLOCK_TEMPLATES
+                    if t.name == template_name
+                )
+                self._append_block_template(template, self.blocks_edit)
+        self._auto_insert_seen_triggers = triggers
+
+    def get_blocks(self):
+        """Pre-Coord %-block text from the Blocks tab."""
+        return self.blocks_edit.toPlainText()
+
+    def get_post_blocks(self):
+        """Post-Coord %-block text from the Blocks tab."""
+        return self.post_blocks_edit.toPlainText()
+
+    def set_blocks_texts(self, blocks_text, post_blocks_text):
+        self.blocks_edit.setPlainText(blocks_text or "")
+        self.post_blocks_edit.setPlainText(post_blocks_text or "")
+        self.inserted_block_templates = []
+
     def setup_search_tab(self):
         layout = QVBoxLayout()
 
@@ -2525,6 +2727,9 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
                 "RI / Approximations",
                 "Convergence & Grids",
                 "Properties / Advanced",
+                "Population & Output",
+                "Relativistic & Core",
+                "Blocks",
             ]
         )
         self.search_category_combo.currentIndexChanged.connect(
@@ -2565,6 +2770,17 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
             if b not in existing_keywords:
                 catalog.append(KeywordEntry("Basis Sets", b, f"ORCA basis set {b}"))
                 existing_keywords.add(b)
+
+        for template in orca_blocks.BLOCK_TEMPLATES:
+            catalog.append(
+                KeywordEntry(
+                    "Blocks",
+                    template.name,
+                    template.description,
+                    min_version=template.min_version,
+                    max_version=template.max_version,
+                )
+            )
 
         self._search_catalog = catalog
         self._filter_search_table()
@@ -2641,8 +2857,34 @@ class OrcaKeywordBuilderDialog(Dialog3DPickingMixin, QDialog):
         }:
             self._search_extra_keywords.append(keyword)
 
+    def _apply_block_template_from_search(self, name):
+        """Append a block template to the Pre-Coord box and show it.
+
+        Append only: edited text is never overwritten. The Blocks tab
+        comes forward with focus in the Pre-Coord box, cursor at the
+        appended template, so it can be edited immediately.
+        """
+        template = next(
+            (t for t in orca_blocks.BLOCK_TEMPLATES if t.name == name), None
+        )
+        if template is None:
+            return
+        edit = self.blocks_edit
+        self._append_block_template(template, edit)
+        self.tabs.setCurrentWidget(self.tab_blocks)
+        self.block_text_tabs.setCurrentWidget(edit)
+        edit.setFocus()
+
     def _apply_search_item(self, keyword, category, btn=None):
         """Apply a search result without silently dropping unsupported terms."""
+        if category == "Blocks":
+            self._apply_block_template_from_search(keyword)
+            if btn is not None and hasattr(btn, "setText"):
+                btn.setText("Applied!")
+                QtCore.QTimer.singleShot(
+                    1000, lambda: _restore_apply_button(btn)
+                )
+            return
         applied_to_control = False
         job_types = {
             "opth": "Optimize H Only (OptH)",

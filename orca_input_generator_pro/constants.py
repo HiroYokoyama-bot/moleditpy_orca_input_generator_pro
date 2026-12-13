@@ -707,16 +707,21 @@ class KeywordEntry(NamedTuple):
 
     def version_label(self):
         """Short valid-range label; '' when valid for every version."""
-        lo, hi = self.min_version, self.max_version
-        if lo is None and hi is None:
-            return ""
-        if hi is not None and (lo is None and hi == ORCA_VERSIONS[-1] or lo == hi):
-            return f"ORCA {int(hi)} only"
-        if hi is None:
-            return f"ORCA {int(lo)}+"
-        if lo is None:
-            return f"ORCA {int(hi)} and earlier"
-        return f"ORCA {int(lo)}-{int(hi)}"
+        return version_range_label(self.min_version, self.max_version)
+
+
+def version_range_label(min_version, max_version):
+    """Short valid-range label; '' when valid for every version."""
+    lo, hi = min_version, max_version
+    if lo is None and hi is None:
+        return ""
+    if hi is not None and (lo is None and hi == ORCA_VERSIONS[-1] or lo == hi):
+        return f"ORCA {int(hi)} only"
+    if hi is None:
+        return f"ORCA {int(lo)}+"
+    if lo is None:
+        return f"ORCA {int(hi)} and earlier"
+    return f"ORCA {int(lo)}-{int(hi)}"
 
 
 def catalog_for_version(catalog, version):

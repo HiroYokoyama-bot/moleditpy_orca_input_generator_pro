@@ -506,44 +506,11 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
         settings_layout.addWidget(coord_group)
 
         # --- 4. Advanced/Blocks ---
+        # The template list lives in the Keyword Builder's Blocks tab;
+        # the Pre/Post-Coord texts stay editable here and there, synced
+        # when the builder is accepted.
         adv_group = QGroupBox("Advanced Blocks")
         adv_layout = QVBoxLayout()
-        blk_h_layout = QHBoxLayout()
-        self.block_combo = QComboBox()
-        self.block_combo.addItems(
-            [
-                "Select Block to Insert...",
-                "%output (Basis/MOs)",
-                "%eprnmr (NMR/J-coupling)",
-                "%scf ... end",
-                "%geom ... end",
-                "%elprop ... end",
-                "%plots ... end",
-                "%tddft ... end",
-                "%cis ... end",
-                "%rocis ... end",
-                "%mrci ... end",
-                "%casscf ... end",
-                "%mdci ... end",
-                "%neb ... end",
-                "%md ... end",
-                "%compound ... EndRun",
-                "%basis ... end",
-                "%cpcm ... end",
-                "%rel ... end",
-                "%mp2 ... end",
-                "DFT Grid (DefGrid2)",
-                "%frag (BSSE/Counterpoise)",
-                "%freq ... end",
-                "%loc ... end",
-                "%esd ... end",
-            ]
-        )
-        blk_h_layout.addWidget(self.block_combo, 1)
-        self.btn_insert_block = QPushButton("Insert")
-        self.btn_insert_block.clicked.connect(self.insert_block_template)
-        blk_h_layout.addWidget(self.btn_insert_block)
-        adv_layout.addLayout(blk_h_layout)
         self.adv_tabs = QTabWidget()
         self.adv_tabs.setFixedHeight(120)
         self.adv_edit = QTextEdit()
@@ -1398,262 +1365,6 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
             if hasattr(self, "accept"):
                 self.accept()
 
-    def insert_block_template(self):
-        txt = self.block_combo.currentText()
-        if "Select" in txt:
-            return
-
-        template = ""
-        if "%scf" in txt:
-            template = (
-                "%scf\n"
-                "  MaxIter      125          # max SCF cycles\n"
-                "  # Convergence Tight       # threshold preset (Sloppy/Loose/Normal/Strong/Tight/VeryTight/Extreme)\n"
-                "  # Guess       PModel      # initial guess (PModel/Hueckel/HCore/MORead)\n"
-                "  # DIIS        true\n"
-                "  # SOSCF       true        # second-order SCF (helps open-shell)\n"
-                "end\n"
-            )
-        elif "%output" in txt:
-            template = (
-                "%output\n"
-                "  Print[P_Basis] 2   # print basis set info\n"
-                "  Print[P_Mos]   1   # print MO coefficients\n"
-                "  # Print[P_Overlap] 1\n"
-                "end\n"
-            )
-        elif "%geom" in txt:
-            template = (
-                "%geom\n"
-                "  MaxIter      256          # max geometry steps (default 50)\n"
-                "  Calc_Hess    true         # compute exact Hessian at start\n"
-                "  Recalc_Hess  5            # recalculate every N steps\n"
-                "  # Trust       0.3         # initial trust radius (Å)\n"
-                "  # Coordsys    Internal    # Internal / Cartesian / Delocalized\n"
-                "end\n"
-            )
-        elif "%elprop" in txt:
-            template = (
-                "%elprop\n"
-                "  Dipole      true   # electric dipole moment\n"
-                "  Quadrupole  true   # electric quadrupole\n"
-                "  # Polarizability true\n"
-                "end\n"
-            )
-        elif "%plots" in txt:
-            template = (
-                "%plots\n"
-                "  Format      Gaussian_Cube   # Gaussian_Cube / MOPlot\n"
-                '  # MO("homo.cube", 0, 0, 1, homo, 80, 80, 80)     # plot HOMO\n'
-                '  # MO("lumo.cube", 0, 0, 1, lumo, 80, 80, 80)     # plot LUMO\n'
-                '  # ElDens("density.cube", 0, 0, 1, 80, 80, 80)    # electron density\n'
-                "end\n"
-            )
-        elif "%tddft" in txt:
-            template = (
-                "%tddft\n"
-                "  NRoots    10       # number of excited states to compute\n"
-                "  MaxDim    50       # Davidson subspace size (≥5×NRoots)\n"
-                "  TDA       true     # Tamm-Dancoff Approximation\n"
-                "  IRoot     1        # state of interest for gradient/relaxation\n"
-                "  Triplets  false    # include triplet states\n"
-                "  DoQuad    true     # quadrupole transition intensities\n"
-                "end\n"
-            )
-        elif "%cis" in txt:
-            template = (
-                "%cis\n"
-                "  NRoots    10       # number of CIS excited states\n"
-                "  MaxDim    50       # Davidson subspace size\n"
-                "  # MaxCore  2000\n"
-                "end\n"
-            )
-        elif "%rocis" in txt:
-            template = (
-                "%rocis\n"
-                "  NRoots    10       # number of excited states\n"
-                "  MaxDim    50       # Davidson subspace size\n"
-                "  DoQuad    true     # quadrupole intensities (for XAS/XES)\n"
-                "  # DoCD    true     # circular dichroism\n"
-                "  # DoCIS   true     # include CIS correction\n"
-                "end\n"
-            )
-        elif "%mrci" in txt:
-            template = (
-                "%mrci\n"
-                "  CIType    MRCI          # MRCI / ACPF / AQCC / CEPA\n"
-                "  newblock  1  *          # spin multiplicity block\n"
-                "    refs cas(2,2) end     # reference space: (N_el, N_orb)\n"
-                "    nroots  5\n"
-                "  end\n"
-                "end\n"
-            )
-        elif "%casscf" in txt:
-            template = (
-                "%casscf\n"
-                "  Nel    2       # number of active electrons\n"
-                "  Norb   2       # number of active orbitals\n"
-                "  Mult   1       # spin multiplicity (1=singlet, 2=doublet, 3=triplet)\n"
-                "  nroots 5       # number of roots per multiplicity\n"
-                "  # Weights = 1,1,1,1,1   # state-average weights\n"
-                "end\n"
-            )
-        elif "%mdci" in txt:
-            template = (
-                "%mdci\n"
-                "  TCutPNO   1e-7   # TightPNO: 1e-7, NormalPNO: 3.3e-7, LoosePNO: 1e-6\n"
-                "  TCutPairs 1e-5   # TightPNO: 1e-5, NormalPNO: 1e-4,  LoosePNO: 1e-3\n"
-                "  TCutMKN   1e-4   # TightPNO: 1e-4, NormalPNO: 1e-3,  LoosePNO: 1e-3\n"
-                "end\n"
-            )
-        elif "%neb" in txt:
-            template = (
-                "%neb\n"
-                '  Product        "product.xyz"   # REQUIRED: xyz file of product geometry\n'
-                "  NImages        8               # images between endpoints (6–12 typical)\n"
-                "  # SpringConst  0.01            # spring constant in Eh/Bohr²\n"
-                "  # Opt_Method   LBFGS           # LBFGS / VPO / FIRE\n"
-                "  # Interpolation IDPP           # IDPP / linear / XTB0 / XTB1 / XTB2\n"
-                "  # MaxIter      500             # max NEB cycles\n"
-                "  # Free_End     false           # relax product endpoint\n"
-                "  # PrintLevel   1               # 0–4 verbosity\n"
-                "end\n"
-            )
-        elif "%md" in txt:
-            template = (
-                "%md\n"
-                "  Timestep    0.5_fs   # integration step\n"
-                "  Initvel     300_K    # Maxwell-Boltzmann velocities\n"
-                "  Thermostat  NHC 300_K Timecon 10.0_fs\n"
-                "  Run         2000     # 1000 fs\n"
-                "end\n"
-            )
-        elif "%compound" in txt:
-            template = (
-                "# Multi-step job (ORCA 6 %Compound replaces deprecated $new_job)\n"
-                "%Compound\n"
-                "New_Step                              # --- Step 1: Geometry opt ---\n"
-                "  ! B3LYP def2-SVP Opt TightSCF\n"
-                "  * xyzfile 0 1 start.xyz\n"
-                "Step_End\n"
-                "Read_Geom(1);                         # geometry from step 1\n"
-                "\n"
-                "New_Step                              # --- Step 2: Single-point ---\n"
-                "  ! DLPNO-CCSD(T) def2-TZVP TightSCF\n"
-                "Step_End\n"
-                "End\n"
-            )
-        elif "%basis" in txt:
-            template = (
-                "%basis\n"
-                '  Basis      "def2-TZVP"               # global basis override\n'
-                '  # AuxBasis "def2/J"                  # global auxiliary basis\n'
-                '  # NewGTO  26 "def2-TZVP" end         # element-specific (Fe here)\n'
-                '  # NewAuxGTO 26 "def2/J" end\n'
-                "end\n"
-            )
-        elif "%cpcm" in txt:
-            template = (
-                "%cpcm\n"
-                "  Epsilon    80.4    # dielectric constant (80.4 = water, 37.5 = DMSO, 8.93 = DCM)\n"
-                "  Refrac     1.33    # refractive index  (1.33 = water)\n"
-                "  # SurfType Gaussian\n"
-                "end\n"
-            )
-        elif "%rel" in txt:
-            template = (
-                "%rel\n"
-                "  method DKH          # DKH / ZORA / ZORA-4\n"
-                "  order  2            # 2 = DKH2 (standard)\n"
-                "  # UseSOCS true      # spin-orbit for ZORA/DKH geometry opt\n"
-                "end\n"
-            )
-        elif "%mp2" in txt:
-            template = (
-                "%mp2\n"
-                "  RI          true      # RI approximation (faster, needs aux basis)\n"
-                "  Density     relaxed   # relaxed / unrelaxed electron density\n"
-                "  # RI_MP2_ALG 0        # 0=conventional, 1=semi-direct\n"
-                "end\n"
-            )
-        elif "%dft" in txt or "DFT Grid" in txt:
-            template = (
-                "! DefGrid2\n"
-                "# Global integration grid preset, including COSX GridX.\n"
-                "# Use DefGrid3 for a finer preset; no %dft block is needed.\n"
-            )
-        elif "%frag" in txt:
-            template = (
-                "# Counterpoise (BSSE) correction — ORCA 6 fragment approach\n"
-                "# Define fragments; run 3 jobs: dimer, ghost-frag-2, ghost-frag-1\n"
-                "%frag\n"
-                "  Definition\n"
-                "    1 {0 1 2} end         # edit atom indices for fragment 1\n"
-                "    2 {3 4 5} end         # edit atom indices for fragment 2\n"
-                "  end\n"
-                "end\n"
-                "\n"
-                "# For monomer A calculation (fragment 2 as ghost basis only):\n"
-                "%geom\n"
-                "  GhostFrags {2} end      # fragment 2 atoms become ghost atoms\n"
-                "end\n"
-            )
-        elif "%freq" in txt:
-            template = (
-                "%freq\n"
-                "  Temp        298.15   # K   — temperature for thermochemistry\n"
-                "  Pressure    1.0      # atm — pressure for thermochemistry\n"
-                "  # AnFreq    true     # analytical frequencies (if available)\n"
-                "  # doVCD     true     # vibrational circular dichroism (needs AnFreq)\n"
-                "  # doROA     true     # Raman optical activity (needs AnFreq)\n"
-                "  # dx        0.005    # displacement step for NumFreq (Bohr)\n"
-                "  # Central   true     # central differences (more accurate NumFreq)\n"
-                "end\n"
-            )
-        elif "%loc" in txt:
-            template = (
-                "%loc\n"
-                "  LocMet  PipekMezey   # PipekMezey / FB (Foster-Boys) / IAOIBO / NEWBOYS\n"
-                "  OCC     true         # localise occupied orbitals\n"
-                "  # VIRT   true        # localise virtual orbitals\n"
-                "end\n"
-            )
-        elif "%esd" in txt:
-            template = (
-                "%esd\n"
-                "  ESDFLAG    ABS              # ABS (absorption) or FLUOR (fluorescence)\n"
-                '  GSHESSIAN  "gs.hess"        # ground-state Hessian file\n'
-                '  ESHESSIAN  "es.hess"        # excited-state Hessian file\n'
-                "  HESSFLAG   VG               # VG (Vertical Gradient) or AHAS / AH\n"
-                "  DOHT       true             # Herzberg-Teller correction\n"
-                "  # STATES   0,1             # ground→excited transition to plot\n"
-                "end\n"
-            )
-        elif "%eprnmr" in txt:
-            template = (
-                "%eprnmr\n"
-                "  NUCLEI = ALL H  {SHIFT, SSALL}   # NMR shifts + all SS couplings for H\n"
-                "  # NUCLEI = ALL C {SHIFT}          # 13C shifts\n"
-                "  # NUCLEI = ALL   {SHIFT}          # all nuclei\n"
-                "  # Ori    = CenterOfMass\n"
-                "  # gtensor true                    # EPR g-tensor\n"
-                "  # HFC    true                     # hyperfine couplings\n"
-                "end\n"
-            )
-            # Switch to Post-Coordinate tab automatically
-            self.adv_tabs.setCurrentWidget(self.post_adv_edit)
-
-        if "%frag" in txt:
-            self.adv_tabs.setCurrentWidget(self.post_adv_edit)
-        elif "%compound" in txt:
-            self.coord_format_combo.setCurrentText("None (no coordinates)")
-            self.keywords_edit.clear()
-
-        current_widget = self.adv_tabs.currentWidget()
-        if isinstance(current_widget, QTextEdit):
-            cursor = current_widget.textCursor()
-            cursor.insertText(template)
-
     def open_keyword_builder(self):
         self._resolve_live_mol()
         # The builder picks atoms in the same 3D view (constraints, scans);
@@ -1664,8 +1375,11 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
             getattr(self, "builder_dialog", None) is not None
             and self.builder_dialog is not None
         ):
-            # Sync builder with current keywords
+            # Sync builder with current keywords and block texts
             self.builder_dialog.parse_route(self.keywords_edit.toPlainText())
+            self.builder_dialog.set_blocks_texts(
+                self.adv_edit.toPlainText(), self.post_adv_edit.toPlainText()
+            )
             self.builder_dialog.mol = self.mol
             self.builder_dialog.store_state()
             self.builder_dialog.show()
@@ -1679,6 +1393,8 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
             mol=self.mol,
             main_window=self.parent(),
             orca_version=getattr(self, "_orca_version_pref", None),
+            blocks_text=self.adv_edit.toPlainText(),
+            post_blocks_text=self.post_adv_edit.toPlainText(),
         )
         self.builder_dialog.orca_version.currentIndexChanged.connect(
             self._on_builder_orca_version_changed
@@ -1698,51 +1414,22 @@ class OrcaSetupDialogPro(QDialog, InputLoadingMixin):
             if getattr(self, "builder_dialog", None) is not None:
                 route = self.builder_dialog.get_route()
                 self.keywords_edit.setPlainText(route)
-                self._auto_insert_blocks_for_route(route)
+                # Block texts edited in the builder's Blocks tab sync
+                # back here; Cancel leaves both boxes unchanged.
+                self.adv_edit.setPlainText(self.builder_dialog.get_blocks())
+                self.post_adv_edit.setPlainText(
+                    self.builder_dialog.get_post_blocks()
+                )
+                if "%compound ... EndRun" in getattr(
+                    self.builder_dialog, "inserted_block_templates", []
+                ):
+                    # A %compound job carries its own coordinates.
+                    self.coord_format_combo.setCurrentText(
+                        "None (no coordinates)"
+                    )
+                    self.keywords_edit.clear()
 
         self.update_preview()
-
-    def _auto_insert_blocks_for_route(self, route):
-        """Insert required % blocks when certain job types are chosen in the builder."""
-        upper_tokens = set(route.upper().split())
-        combined = (
-            self.adv_edit.toPlainText() + "\n" + self.post_adv_edit.toPlainText()
-        ).lower()
-
-        inserts = []
-        _NEB_VARIANTS = {
-            "NEB",
-            "NEB-CI",
-            "NEB-TS",
-            "FAST-NEB-TS",
-            "LOOSE-NEB-TS",
-            "TIGHT-NEB-TS",
-            "ZOOM-NEB",
-            "ZOOM-NEB-CI",
-            "ZOOM-NEB-TS",
-            "NEB-IDPP",
-        }
-        if any(v in upper_tokens for v in _NEB_VARIANTS) and "%neb" not in combined:
-            inserts.append('%neb\n  Product   "product.xyz"\n  NImages    8\nend\n')
-        if "MD" in upper_tokens and "%md" not in combined:
-            inserts.append(
-                "%md\n"
-                "  Timestep    0.5_fs   # integration step\n"
-                "  Initvel     300_K\n"
-                "  Thermostat  NHC 300_K Timecon 10.0_fs\n"
-                "  Run         2000     # 1000 fs\n"
-                "end\n"
-            )
-
-        if inserts:
-            current = self.adv_edit.toPlainText()
-            addition = "\n".join(inserts)
-            new_text = (
-                (current.rstrip() + "\n" + addition).lstrip()
-                if current.strip()
-                else addition
-            )
-            self.adv_edit.setPlainText(new_text)
 
     # --- Ghost atom basis -------------------------------------------------
     # A ghost ("El:") means three different things depending on what the user
